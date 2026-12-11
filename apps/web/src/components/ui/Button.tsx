@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/utils/cn';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'gold' | 'glass';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -11,16 +11,20 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-brand-800 text-white hover:bg-brand-700 focus-visible:outline-brand-700',
+  primary:
+    'bg-nature text-white shadow-sm hover:bg-nature-dark hover:-translate-y-0.5 hover:shadow-md active:translate-y-0',
   secondary:
-    'border border-border bg-surface-card text-ink hover:bg-slate-50 focus-visible:outline-brand-700',
-  ghost: 'text-ink-muted hover:bg-slate-100 hover:text-ink focus-visible:outline-brand-700',
+    'border border-border bg-surface-card text-ink hover:bg-surface-elevated hover:-translate-y-0.5 active:translate-y-0',
+  ghost: 'text-ink-muted hover:bg-surface-muted hover:text-ink',
+  gold: 'bg-gold text-forest-deep font-semibold shadow-sm hover:bg-gold/90 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0',
+  glass:
+    'border border-white/25 bg-white/12 text-white backdrop-blur-md hover:bg-white/20 hover:-translate-y-0.5 active:translate-y-0',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-sm',
-  md: 'px-4 py-2 text-sm',
-  lg: 'px-5 py-2.5 text-base',
+  sm: 'px-3 py-1.5 text-sm rounded-lg',
+  md: 'px-4 py-2.5 text-sm rounded-xl',
+  lg: 'px-6 py-3 text-base rounded-xl',
 };
 
 export function Button({
@@ -35,7 +39,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex cursor-pointer items-center justify-center gap-2 font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50',
         variantClasses[variant],
         sizeClasses[size],
         className,

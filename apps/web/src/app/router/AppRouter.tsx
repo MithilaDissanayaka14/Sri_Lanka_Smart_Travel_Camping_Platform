@@ -1,7 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { MainLayout } from '@/app/layouts/MainLayout';
-import { HomePage } from '@/features/home/HomePage';
 import { FeaturePlaceholderPage } from '@/features/home/FeaturePlaceholderPage';
+import { HomePage } from '@/features/home/HomePage';
 
 export function AppRouter() {
   return (
@@ -13,8 +13,8 @@ export function AppRouter() {
             path="explore"
             element={
               <FeaturePlaceholderPage
-                title="Destination Discovery"
-                description="Curated destinations, interactive map layers, and verified location insights will be implemented here."
+                title="Explore Destinations"
+                description="Full destination discovery, search filtering, sorting, and verified place insights will be implemented on this screen."
               />
             }
           />
@@ -22,8 +22,17 @@ export function AppRouter() {
             path="camping"
             element={
               <FeaturePlaceholderPage
-                title="Camping Intelligence"
-                description="Camping sites, safety notes, network coverage, and seasonal weather readiness will be implemented here."
+                title="Camping Explorer"
+                description="Full camping site discovery, permit requirements, facilities, and verified pricing status will be implemented on this screen."
+              />
+            }
+          />
+          <Route
+            path="routes"
+            element={
+              <FeaturePlaceholderPage
+                title="Intelligent Route Planner"
+                description="Route comparison, vehicle suitability, scenic corridors, and verified road condition notices will be implemented here."
               />
             }
           />
@@ -31,8 +40,116 @@ export function AppRouter() {
             path="planner"
             element={
               <FeaturePlaceholderPage
-                title="Smart Trip Planner"
-                description="Route planning, budget calculation, and AI-assisted trip workflows will be implemented here."
+                title="AI Smart Trip Planner"
+                description="Complete day-by-day itinerary generation, budget modeling, and saved trip management will be implemented here."
+              />
+            }
+          />
+          <Route
+            path="map"
+            element={
+              <FeaturePlaceholderPage
+                title="Interactive Sri Lanka Map"
+                description="Full-screen Mapbox map with destination, camping, essential service, and network coverage layers will be implemented here."
+              />
+            }
+          />
+          <Route
+            path="transport"
+            element={
+              <FeaturePlaceholderPage
+                title="Public Transport Planner"
+                description="Sri Lanka rail corridor and intercity bus journey guides will be implemented here."
+              />
+            }
+          />
+          <Route
+            path="responsible-tourism"
+            element={
+              <FeaturePlaceholderPage
+                title="Responsible Tourism Guide"
+                description="Leave No Trace practices, wildlife protection guidelines, waste rules, and campfire regulations across Sri Lanka."
+              />
+            }
+          />
+          <Route
+            path="notifications"
+            element={
+              <FeaturePlaceholderPage
+                title="Notifications"
+                description="Account trip reminders and safety alerts will appear here for authenticated users."
+              />
+            }
+          />
+          <Route
+            path="login"
+            element={
+              <FeaturePlaceholderPage
+                title="Sign In"
+                description="User authentication screen wired to /api/v1/auth/login will be implemented here."
+              />
+            }
+          />
+          <Route
+            path="register"
+            element={
+              <FeaturePlaceholderPage
+                title="Create Account"
+                description="User registration screen wired to /api/v1/auth/register will be implemented here."
+              />
+            }
+          />
+          <Route
+            path="about"
+            element={
+              <FeaturePlaceholderPage
+                title="About Sri Lanka Smart Travel"
+                description="Platform mission, data verification standards, and open travel intelligence principles."
+              />
+            }
+          />
+          <Route
+            path="support"
+            element={
+              <FeaturePlaceholderPage
+                title="Help & Support"
+                description="Support guides and platform assistance resources."
+              />
+            }
+          />
+          <Route
+            path="contact"
+            element={
+              <FeaturePlaceholderPage
+                title="Contact Us"
+                description="Reach the platform team for data corrections or community inquiries."
+              />
+            }
+          />
+          <Route
+            path="faq"
+            element={
+              <FeaturePlaceholderPage
+                title="Frequently Asked Questions"
+                description="Answers on camping permits, verification labels, and route planning."
+              />
+            }
+          />
+          <Route
+            path="privacy"
+            element={
+              <FeaturePlaceholderPage
+                title="Privacy Policy"
+                description="How account, location, and trip planning data are protected."
+              />
+            }
+          />
+          <Route
+            path="terms"
+            element={
+              <FeaturePlaceholderPage
+                title="Terms & Conditions"
+                description="Platform terms of use and responsible outdoor travel disclaimers."
               />
             }
           />
@@ -41,7 +158,7 @@ export function AppRouter() {
             element={
               <FeaturePlaceholderPage
                 title="Page Not Found"
-                description="The requested route does not exist in this starter workspace."
+                description="The requested route does not exist in this workspace."
               />
             }
           />
