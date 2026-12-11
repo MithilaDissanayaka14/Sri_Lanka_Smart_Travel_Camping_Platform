@@ -55,50 +55,53 @@ already exists.
 
 ## 2. Technology Stack
 
-  -----------------------------------------------------------------------
-  Area                                Technology
-  ----------------------------------- -----------------------------------
-  Monorepo                            pnpm workspaces
+---
 
-  Frontend                            React, TypeScript, Vite
+Area Technology
 
-  Styling                             Tailwind CSS v4
+---
 
-  Routing                             React Router
+Monorepo pnpm workspaces
 
-  Server state                        TanStack Query
+Frontend React, TypeScript, Vite
 
-  Forms and validation                React Hook Form, Zod
+Styling Tailwind CSS v4
 
-  Backend                             Node.js, NestJS
+Routing React Router
 
-  API style                           REST API
+Server state TanStack Query
 
-  Database                            PostgreSQL
+Forms and validation React Hook Form, Zod
 
-  Geospatial support                  PostGIS
+Backend Node.js, NestJS
 
-  ORM                                 Prisma
+API style REST API
 
-  Authentication                      JWT access and refresh tokens
+Database PostgreSQL
 
-  API documentation                   Swagger / OpenAPI
+Geospatial support PostGIS
 
-  Shared contracts                    TypeScript shared-types package
+ORM Prisma
 
-  Media integration                   Cloudinary integration foundation
+Authentication JWT access and refresh tokens
 
-  Maps integration                    Provider abstraction / Mapbox
-                                      foundation
+API documentation Swagger / OpenAPI
 
-  Weather and AI                      Provider abstractions; provider
-                                      implementations may be pending
+Shared contracts TypeScript shared-types package
 
-  Quality checks                      ESLint, formatting, TypeScript,
-                                      tests
+Media integration Cloudinary integration foundation
 
-  CI                                  GitHub Actions
-  -----------------------------------------------------------------------
+Maps integration Provider abstraction / Mapbox
+foundation
+
+Weather and AI Provider abstractions; provider
+implementations may be pending
+
+Quality checks ESLint, formatting, TypeScript,
+tests
+
+CI GitHub Actions
+-----------------------------------------------------------------------
 
 The backend is designed as a **modular monolith**. Keep domain logic
 within the relevant NestJS modules rather than introducing microservices
@@ -106,7 +109,7 @@ without team agreement.
 
 ## 3. Repository Structure
 
-``` text
+```text
 Smart_traveller/
 ├── apps/
 │   ├── web/                 # React frontend
@@ -140,7 +143,7 @@ Install:
 
 Check versions:
 
-``` bash
+```bash
 git --version
 node --version
 pnpm --version
@@ -148,7 +151,7 @@ pnpm --version
 
 If Corepack is available:
 
-``` bash
+```bash
 corepack enable
 ```
 
@@ -170,7 +173,7 @@ instance.
 
 Clone the team's GitHub repository once:
 
-``` bash
+```bash
 git clone <GITHUB_REPOSITORY_URL>
 cd <REPOSITORY_FOLDER>
 ```
@@ -178,7 +181,7 @@ cd <REPOSITORY_FOLDER>
 Replace the placeholder with the URL shared by the team leader. It will
 look similar to:
 
-``` text
+```text
 https://github.com/ORGANIZATION_OR_USERNAME/REPOSITORY_NAME.git
 ```
 
@@ -194,14 +197,14 @@ From the repository root, create both environment files.
 
 **Windows PowerShell:**
 
-``` powershell
+```powershell
 Copy-Item apps/api/.env.example apps/api/.env
 Copy-Item apps/web/.env.example apps/web/.env
 ```
 
 **macOS / Linux / Git Bash:**
 
-``` bash
+```bash
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 ```
@@ -210,7 +213,7 @@ cp apps/web/.env.example apps/web/.env
 
 Configure at least:
 
-``` env
+```env
 NODE_ENV=development
 PORT=4000
 FRONTEND_URL=http://localhost:5173
@@ -229,7 +232,7 @@ own credentials.
 
 Generate two different strong secrets locally. For example:
 
-``` bash
+```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -245,7 +248,7 @@ instructions.
 
 The example file normally contains:
 
-``` env
+```env
 VITE_API_BASE_URL=http://localhost:4000/api/v1
 ```
 
@@ -265,25 +268,25 @@ development.
 2.  Ensure PostGIS is available for that PostgreSQL installation.
 3.  Create a separate project database, for example:
 
-``` sql
+```sql
 CREATE DATABASE smart_traveller;
 ```
 
 4.  Connect to that database and enable PostGIS:
 
-``` sql
+```sql
 CREATE EXTENSION IF NOT EXISTS postgis;
 ```
 
 5.  Verify PostGIS:
 
-``` sql
+```sql
 SELECT PostGIS_Full_Version();
 ```
 
 6.  Set the correct connection string in `apps/api/.env`:
 
-``` env
+```env
 DATABASE_URL=postgresql://YOUR_DB_USER:YOUR_DB_PASSWORD@localhost:5432/smart_traveller?schema=public
 ```
 
@@ -300,13 +303,13 @@ rules.
 If using Docker, inspect `docker-compose.yml` and
 `docs/local-development.md` first. Start services with:
 
-``` bash
+```bash
 pnpm docker:up
 ```
 
 Verify them with:
 
-``` bash
+```bash
 docker compose ps
 ```
 
@@ -317,18 +320,18 @@ Use either the Docker database or your local PostgreSQL database in your
 
 Run these commands from the repository root:
 
-``` bash
+```bash
 pnpm install
 pnpm db:generate
 pnpm db:migrate:deploy
 pnpm build:shared
 ```
 
--   `pnpm install` installs workspace dependencies.
--   `pnpm db:generate` generates Prisma Client.
--   `pnpm db:migrate:deploy` applies committed Prisma migrations to the
-    configured database.
--   `pnpm build:shared` builds the shared types package.
+- `pnpm install` installs workspace dependencies.
+- `pnpm db:generate` generates Prisma Client.
+- `pnpm db:migrate:deploy` applies committed Prisma migrations to the
+  configured database.
+- `pnpm build:shared` builds the shared types package.
 
 If a command fails, inspect the complete error and check your
 environment configuration. Do not delete migrations or reset the
@@ -338,7 +341,7 @@ database to make an error disappear.
 
 Start both applications from the repository root:
 
-``` bash
+```bash
 pnpm dev
 ```
 
@@ -346,22 +349,24 @@ Or use two terminals:
 
 **Terminal 1 --- Backend:**
 
-``` bash
+```bash
 pnpm dev:api
 ```
 
 **Terminal 2 --- Frontend:**
 
-``` bash
+```bash
 pnpm dev:web
 ```
 
-  Application             URL
-  ----------------------- -------------------------------------
-  Frontend                http://localhost:5173
-  Backend API base        http://localhost:4000/api/v1
-  Swagger documentation   http://localhost:4000/api/docs
-  Health check            http://localhost:4000/api/v1/health
+Application URL
+
+---
+
+Frontend http://localhost:5173
+Backend API base http://localhost:4000/api/v1
+Swagger documentation http://localhost:4000/api/docs
+Health check http://localhost:4000/api/v1/health
 
 Keep the development terminals open while using the applications. Stop a
 process with `Ctrl + C`.
@@ -370,13 +375,13 @@ process with `Ctrl + C`.
 
 Open Swagger:
 
-``` text
+```text
 http://localhost:4000/api/docs
 ```
 
 Check API and database health:
 
-``` text
+```text
 http://localhost:4000/api/v1/health
 ```
 
@@ -385,12 +390,12 @@ database check is up.
 
 API conventions:
 
--   API routes use the `/api/v1` prefix.
--   Successful responses use the common response envelope.
--   Errors use the common error envelope.
--   Routes require JWT authentication by default unless explicitly
-    marked public.
--   Role-restricted routes use the project's role guard.
+- API routes use the `/api/v1` prefix.
+- Successful responses use the common response envelope.
+- Errors use the common error envelope.
+- Routes require JWT authentication by default unless explicitly
+  marked public.
+- Role-restricted routes use the project's role guard.
 
 Read `docs/api-conventions.md` before adding or changing endpoints.
 Follow the existing response, authentication, and authorization
@@ -400,24 +405,24 @@ conventions.
 
 ### Main rule
 
--   `main` is the shared stable integration branch.
--   Do not push feature work directly to `main`.
--   Implement each assigned task in its own feature branch.
--   Submit changes through a Pull Request (PR).
--   The team leader or assigned reviewer reviews and merges PRs.
+- `main` is the shared stable integration branch.
+- Do not push feature work directly to `main`.
+- Implement each assigned task in its own feature branch.
+- Submit changes through a Pull Request (PR).
+- The team leader or assigned reviewer reviews and merges PRs.
 
 ### A. First-time setup
 
 Clone once:
 
-``` bash
+```bash
 git clone <GITHUB_REPOSITORY_URL>
 cd <REPOSITORY_FOLDER>
 ```
 
 Check the current branch:
 
-``` bash
+```bash
 git branch
 ```
 
@@ -425,20 +430,20 @@ git branch
 
 Update local `main`:
 
-``` bash
+```bash
 git switch main
 git pull origin main
 ```
 
 Create a branch from the latest `main`:
 
-``` bash
+```bash
 git switch -c feature/your-feature-name
 ```
 
 Examples:
 
-``` bash
+```bash
 git switch -c feature/destinations
 git switch -c feature/camping-sites
 git switch -c feature/trip-planner
@@ -448,31 +453,31 @@ git switch -c feature/trip-planner
 
 Check changed files:
 
-``` bash
+```bash
 git status
 ```
 
 Stage only relevant files:
 
-``` bash
+```bash
 git add <file-or-folder>
 ```
 
 Commit with a clear message:
 
-``` bash
+```bash
 git commit -m "feat: implement destination listing"
 ```
 
 Push your branch:
 
-``` bash
+```bash
 git push -u origin feature/your-feature-name
 ```
 
 For later pushes on the same branch:
 
-``` bash
+```bash
 git push
 ```
 
@@ -496,7 +501,7 @@ responsibility.
 
 Update your local `main`:
 
-``` bash
+```bash
 git switch main
 git pull origin main
 ```
@@ -506,7 +511,7 @@ Create your next feature branch from the updated `main`.
 If an existing feature branch is still in progress and needs the latest
 `main` changes:
 
-``` bash
+```bash
 git switch main
 git pull origin main
 
@@ -516,7 +521,7 @@ git merge main
 
 Resolve conflicts, run relevant tests, and push the updated branch:
 
-``` bash
+```bash
 git push
 ```
 
@@ -541,17 +546,19 @@ discarding the other.
 
 ### Branch names
 
-  Purpose         Example
-  --------------- ----------------------------
-  New feature     `feature/destinations`
-  Bug fix         `fix/login-validation`
-  Documentation   `docs/update-readme`
-  Refactoring     `refactor/auth-module`
-  Tests           `test/destination-service`
+Purpose Example
+
+---
+
+New feature `feature/destinations`
+Bug fix `fix/login-validation`
+Documentation `docs/update-readme`
+Refactoring `refactor/auth-module`
+Tests `test/destination-service`
 
 ### Commit message examples
 
-``` text
+```text
 feat: add destination listing endpoint
 feat: implement camping site cards
 fix: resolve login validation issue
@@ -567,15 +574,15 @@ Keep commits focused. Avoid messages such as `update`, `changes`, or
 
 Every PR should:
 
--   Have a clear title and description.
--   Address one feature, fix, or closely related task.
--   Avoid unrelated formatting or generated-file changes.
--   Include tests where appropriate.
--   Pass relevant lint, typecheck, test, and build checks.
--   Avoid `.env` files, credentials, local database files, and build
-    output.
--   Explain database schema changes and migration impact.
--   Include screenshots for meaningful UI changes where useful.
+- Have a clear title and description.
+- Address one feature, fix, or closely related task.
+- Avoid unrelated formatting or generated-file changes.
+- Include tests where appropriate.
+- Pass relevant lint, typecheck, test, and build checks.
+- Avoid `.env` files, credentials, local database files, and build
+  output.
+- Explain database schema changes and migration impact.
+- Include screenshots for meaningful UI changes where useful.
 
 Reviewers should check correctness, security, architecture consistency,
 and possible effects on other developers' work. Keep PRs reasonably
@@ -617,22 +624,22 @@ overwrite another developer's data.
 
 ## 15. Environment and Secret Management
 
--   Never commit `.env` or local `.env.*` files, credentials, tokens, or
-    private keys.
--   Commit `.env.example` templates with placeholder values only.
--   Never put private secrets in `VITE_*` frontend variables.
--   Keep Cloudinary API secrets and JWT signing secrets on the backend.
--   Do not paste secrets into GitHub Issues, PR descriptions,
-    screenshots, or chat messages.
--   If a secret is accidentally committed, treat it as exposed: notify
-    the team leader and rotate it. Removing it in a later commit does
-    not make the exposed secret safe again.
+- Never commit `.env` or local `.env.*` files, credentials, tokens, or
+  private keys.
+- Commit `.env.example` templates with placeholder values only.
+- Never put private secrets in `VITE_*` frontend variables.
+- Keep Cloudinary API secrets and JWT signing secrets on the backend.
+- Do not paste secrets into GitHub Issues, PR descriptions,
+  screenshots, or chat messages.
+- If a secret is accidentally committed, treat it as exposed: notify
+  the team leader and rotate it. Removing it in a later commit does
+  not make the exposed secret safe again.
 
 ## 16. Before Committing
 
 Run the checks relevant to your changes:
 
-``` bash
+```bash
 pnpm lint
 pnpm format:check
 pnpm typecheck
@@ -670,7 +677,7 @@ after removing passwords, tokens, and secrets.
 
 Run:
 
-``` bash
+```bash
 pnpm db:generate
 pnpm --filter api exec prisma migrate status
 ```
@@ -713,7 +720,7 @@ tests before pushing.
 11. Keep long-running feature branches updated with `main`.
 12. Test your changes before requesting review.
 
-------------------------------------------------------------------------
+---
 
 ## Need Help?
 
