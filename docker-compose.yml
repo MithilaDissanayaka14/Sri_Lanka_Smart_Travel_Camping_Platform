@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: sl-travel-postgres
+    restart: unless-stopped
+    environment:
+      # Local development defaults ONLY. Override via environment variables in real deployments.
+      POSTGRES_USER: ${POSTGRES_USER:-sltravel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sltravel_local_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-sl_travel}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - sl_travel_postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-sltravel} -d ${POSTGRES_DB:-sl_travel}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: sl-travel-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - sl_travel_redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sl_travel_postgres_data:
+  sl_travel_redis_data:

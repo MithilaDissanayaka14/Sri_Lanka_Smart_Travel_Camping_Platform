@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate Prisma schema and generate client
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sl_travel?schema=public
+        run: pnpm db:validate && pnpm db:generate
+
+      - name: Build shared packages
+        run: pnpm build:shared
+
+      - name: Run ESLint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Run TypeScript type checks
+        run: pnpm typecheck
+
+      - name: Run unit and integration tests
+        run: pnpm test && pnpm test:api:e2e
+
+      - name: Build frontend and backend
+        run: pnpm build:web && pnpm build:api
