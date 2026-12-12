@@ -8,4 +8,3 @@ import { SearchService } from '@/modules/search/search.service';
   exports: [SearchService],
 })
 export class SearchModule {}
-

@@ -42,6 +42,8 @@ describe('Home Page domain services', () => {
         bytes: 300000,
         altTextEn: 'Sigiriya sunrise',
         altTextSi: 'සීගිරිය උදෑසන',
+        captionEn: null,
+        captionSi: null,
         isPrimary: true,
         sortOrder: 0,
         moderationStatus: ModerationStatus.PENDING,
@@ -238,4 +240,3 @@ describe('Home Page domain services', () => {
     expect(summary.items.every((item) => item.status === 'unavailable')).toBe(true);
   });
 });
-

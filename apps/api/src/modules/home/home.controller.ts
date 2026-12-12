@@ -19,4 +19,3 @@ export class HomeController {
     return this.homeService.getHomePagePayload(query.lang ?? 'en');
   }
 }
-

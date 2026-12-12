@@ -28,6 +28,7 @@ export function AuthProvider({ children, skipInitialRestore = false }: AuthProvi
     setStatus('unauthenticated');
     queryClient.removeQueries({ queryKey: ['auth'] });
     queryClient.removeQueries({ queryKey: ['users'] });
+    queryClient.removeQueries({ queryKey: ['admin'] });
   }, []);
 
   const setSession = useCallback((session: AuthSessionResponse) => {

@@ -10,4 +10,3 @@ export class LanguageQueryDto {
   @IsIn([SUPPORTED_LANGUAGES.EN, SUPPORTED_LANGUAGES.SI])
   public lang?: SupportedLanguage;
 }
-

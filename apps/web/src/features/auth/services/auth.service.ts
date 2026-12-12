@@ -30,6 +30,15 @@ export async function logoutAccount(): Promise<{ loggedOut: boolean }> {
   );
 }
 
+export async function changeAccountPassword(payload: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<AuthSessionResponse> {
+  return unwrapApiResponse(
+    apiClient.patch<ApiSuccessResponse<AuthSessionResponse>>('/auth/password', payload),
+  );
+}
+
 export async function fetchCurrentUser(): Promise<UserSummary> {
   return unwrapApiResponse(apiClient.get<ApiSuccessResponse<UserSummary>>('/users/me'));
 }

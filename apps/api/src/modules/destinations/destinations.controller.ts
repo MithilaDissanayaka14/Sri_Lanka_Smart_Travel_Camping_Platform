@@ -1,7 +1,8 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import type { DestinationCardDto } from '@sl-travel/shared-types';
+import type { DestinationCardDto, PublicMediaSummary } from '@sl-travel/shared-types';
 import { Public } from '@/common/decorators/public.decorator';
+import { LanguageQueryDto } from '@/common/dto/language-query.dto';
 import { DestinationsService } from '@/modules/destinations/destinations.service';
 import { PopularDestinationsQueryDto } from '@/modules/destinations/dto/popular-destinations-query.dto';
 
@@ -21,5 +22,16 @@ export class DestinationsController {
   ): Promise<DestinationCardDto[]> {
     return this.destinationsService.findPopularDestinations(query.lang ?? 'en', query.limit ?? 4);
   }
-}
 
+  @Public()
+  @Get(':slug/media')
+  @ApiOperation({ summary: 'Get approved public gallery images for a published destination' })
+  @ApiQuery({ name: 'lang', required: false, enum: ['en', 'si'] })
+  @ApiOkResponse({ description: 'Ordered gallery images for detail views' })
+  public async getPublicGallery(
+    @Param('slug') slug: string,
+    @Query() query: LanguageQueryDto,
+  ): Promise<PublicMediaSummary[]> {
+    return this.destinationsService.findPublicMediaGalleryBySlug(slug, query.lang ?? 'en');
+  }
+}

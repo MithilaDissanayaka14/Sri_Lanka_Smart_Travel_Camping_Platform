@@ -1,8 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ModerationStatus, OperationalStatus, VisibilityStatus } from '@prisma/client';
-import type { DestinationCardDto, SupportedLanguage } from '@sl-travel/shared-types';
+import type {
+  DestinationCardDto,
+  PublicMediaSummary,
+  SupportedLanguage,
+} from '@sl-travel/shared-types';
 import { PrismaService } from '@/database/prisma.service';
-import { pickPrimaryPublicMedia } from '@/modules/media/media.mapper';
+import { mapPublicMediaGallery, pickPrimaryPublicMedia } from '@/modules/media/media.mapper';
 
 @Injectable()
 export class DestinationsService {
@@ -59,5 +63,30 @@ export class DestinationsService {
       detailRoute: `/explore?place=${dest.slug}`,
     }));
   }
-}
 
+  public async findPublicMediaGalleryBySlug(
+    slug: string,
+    lang: SupportedLanguage,
+  ): Promise<PublicMediaSummary[]> {
+    const dest = await this.prisma.destination.findFirst({
+      where: {
+        slug,
+        moderationStatus: ModerationStatus.APPROVED,
+        operationalStatus: OperationalStatus.ACTIVE,
+        visibility: VisibilityStatus.PUBLIC,
+      },
+      include: {
+        media: {
+          where: { moderationStatus: ModerationStatus.APPROVED },
+          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+        },
+      },
+    });
+
+    if (!dest) {
+      throw new NotFoundException('Destination not found');
+    }
+
+    return mapPublicMediaGallery(dest.media, lang);
+  }
+}

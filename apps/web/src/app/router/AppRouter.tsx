@@ -1,8 +1,22 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { MainLayout } from '@/app/layouts/MainLayout';
+import { AdminLayout } from '@/features/admin/components/AdminLayout';
+import { AdminAnnouncementsPage } from '@/features/admin/pages/AdminAnnouncementsPage';
+import { AdminAuditLogsPage } from '@/features/admin/pages/AdminAuditLogsPage';
+import { AdminCampingFormPage } from '@/features/admin/pages/AdminCampingFormPage';
+import { AdminCampingSitesPage } from '@/features/admin/pages/AdminCampingSitesPage';
+import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage';
+import { AdminDestinationFormPage } from '@/features/admin/pages/AdminDestinationFormPage';
+import { AdminDestinationsPage } from '@/features/admin/pages/AdminDestinationsPage';
+import { AdminLoginPage } from '@/features/admin/pages/AdminLoginPage';
+import { AdminOverviewPage } from '@/features/admin/pages/AdminOverviewPage';
+import { AdminResponsibleTourismPage } from '@/features/admin/pages/AdminResponsibleTourismPage';
+import { AdminReviewsPage } from '@/features/admin/pages/AdminReviewsPage';
+import { AdminSettingsPage } from '@/features/admin/pages/AdminSettingsPage';
+import { AdminSubmissionsPage } from '@/features/admin/pages/AdminSubmissionsPage';
+import { AdminUsersPage } from '@/features/admin/pages/AdminUsersPage';
 import { AdminRoute, ProtectedRoute } from '@/features/auth/components/RouteGuards';
 import { AccountPage } from '@/features/auth/pages/AccountPage';
-import { AdminDashboardPage } from '@/features/auth/pages/AdminDashboardPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { FeaturePlaceholderPage } from '@/features/home/FeaturePlaceholderPage';
@@ -14,6 +28,27 @@ export function AppRouter() {
       <Routes>
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="admin/login" element={<AdminLoginPage />} />
+
+        <Route element={<AdminRoute />}>
+          <Route path="admin" element={<AdminLayout />}>
+            <Route index element={<AdminOverviewPage />} />
+            <Route path="destinations" element={<AdminDestinationsPage />} />
+            <Route path="destinations/new" element={<AdminDestinationFormPage />} />
+            <Route path="destinations/:id/edit" element={<AdminDestinationFormPage />} />
+            <Route path="camping-sites" element={<AdminCampingSitesPage />} />
+            <Route path="camping-sites/new" element={<AdminCampingFormPage />} />
+            <Route path="camping-sites/:id/edit" element={<AdminCampingFormPage />} />
+            <Route path="categories" element={<AdminCategoriesPage />} />
+            <Route path="responsible-tourism" element={<AdminResponsibleTourismPage />} />
+            <Route path="submissions" element={<AdminSubmissionsPage />} />
+            <Route path="reviews" element={<AdminReviewsPage />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="announcements" element={<AdminAnnouncementsPage />} />
+            <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+          </Route>
+        </Route>
 
         <Route element={<MainLayout />}>
           <Route index element={<HomePage />} />
@@ -92,10 +127,6 @@ export function AppRouter() {
                 />
               }
             />
-          </Route>
-
-          <Route element={<AdminRoute />}>
-            <Route path="admin" element={<AdminDashboardPage />} />
           </Route>
 
           <Route

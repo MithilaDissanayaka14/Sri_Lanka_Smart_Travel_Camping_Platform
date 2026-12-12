@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -7,12 +8,13 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import type { UserRole } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 import type { AuthTokens, UserSummary } from '@sl-travel/shared-types';
 import * as argon2 from 'argon2';
 import { parseDurationToSeconds } from '@/common/utils/duration.util';
 import type { AppEnv } from '@/config/env.schema';
 import { PrismaService } from '@/database/prisma.service';
+import type { ChangePasswordDto } from '@/modules/auth/dto/change-password.dto';
 import type { LoginDto } from '@/modules/auth/dto/login.dto';
 import type { RegisterDto } from '@/modules/auth/dto/register.dto';
 import type { AccessTokenPayload } from '@/modules/auth/strategies/jwt.strategy';
@@ -156,6 +158,59 @@ export class AuthService {
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+  }
+
+  public async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    metadata: SessionMetadata,
+  ): Promise<AuthSessionResult> {
+    const userRecord = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!userRecord || !userRecord.isActive) {
+      throw new UnauthorizedException('Account is deactivated or unavailable');
+    }
+
+    const matches = await argon2.verify(userRecord.passwordHash, dto.currentPassword);
+    if (!matches) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException('New password must be different from the current password');
+    }
+
+    const newPasswordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash: newPasswordHash },
+      });
+
+      await tx.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+
+      if (userRecord.role === UserRole.ADMIN) {
+        await tx.adminAuditLog.create({
+          data: {
+            id: randomUUID(),
+            actorUserId: userRecord.id,
+            actorEmail: userRecord.email,
+            action: 'ADMIN_PASSWORD_CHANGED',
+            entityType: 'USER',
+            entityId: userRecord.id,
+            summary: 'Administrator rotated account password and revoked prior refresh sessions',
+            requestIp: metadata.ipAddress?.slice(0, 64),
+            userAgent: metadata.userAgent?.slice(0, 255),
+          },
+        });
+      }
+    });
+
+    const user = this.usersService.toUserSummary(userRecord);
+    return this.issueSessionTokens(user, metadata);
   }
 
   private async issueSessionTokens(

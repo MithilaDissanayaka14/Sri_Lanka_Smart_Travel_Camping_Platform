@@ -10,4 +10,3 @@ import { MapService } from '@/modules/map/map.service';
   exports: [MapService],
 })
 export class MapModule {}
-

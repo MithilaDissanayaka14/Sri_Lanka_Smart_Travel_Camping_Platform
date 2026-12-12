@@ -19,4 +19,3 @@ export class ContentController {
     return this.contentService.findActiveTips(query.lang ?? 'en');
   }
 }
-

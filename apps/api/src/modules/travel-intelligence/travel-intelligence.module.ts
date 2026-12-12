@@ -11,4 +11,3 @@ import { TravelIntelligenceService } from '@/modules/travel-intelligence/travel-
   exports: [TravelIntelligenceService],
 })
 export class TravelIntelligenceModule {}
-

@@ -8,4 +8,3 @@ import { ContentService } from '@/modules/content/content.service';
   exports: [ContentService],
 })
 export class ContentModule {}
-

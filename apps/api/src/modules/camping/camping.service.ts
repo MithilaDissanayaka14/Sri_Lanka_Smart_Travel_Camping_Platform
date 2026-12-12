@@ -1,13 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   type CampingCategory,
   ModerationStatus,
   OperationalStatus,
   VisibilityStatus,
 } from '@prisma/client';
-import type { CampingSiteCardDto, SupportedLanguage } from '@sl-travel/shared-types';
+import type {
+  CampingSiteCardDto,
+  PublicMediaSummary,
+  SupportedLanguage,
+} from '@sl-travel/shared-types';
 import { PrismaService } from '@/database/prisma.service';
-import { pickPrimaryPublicMedia } from '@/modules/media/media.mapper';
+import { mapPublicMediaGallery, pickPrimaryPublicMedia } from '@/modules/media/media.mapper';
 
 @Injectable()
 export class CampingService {
@@ -73,5 +77,30 @@ export class CampingService {
       };
     });
   }
-}
 
+  public async findPublicMediaGalleryBySlug(
+    slug: string,
+    lang: SupportedLanguage,
+  ): Promise<PublicMediaSummary[]> {
+    const site = await this.prisma.campingSite.findFirst({
+      where: {
+        slug,
+        moderationStatus: ModerationStatus.APPROVED,
+        operationalStatus: OperationalStatus.ACTIVE,
+        visibility: VisibilityStatus.PUBLIC,
+      },
+      include: {
+        media: {
+          where: { moderationStatus: ModerationStatus.APPROVED },
+          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+        },
+      },
+    });
+
+    if (!site) {
+      throw new NotFoundException('Camping site not found');
+    }
+
+    return mapPublicMediaGallery(site.media, lang);
+  }
+}

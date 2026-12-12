@@ -10,4 +10,3 @@ export class PopularDestinationsQueryDto extends LanguageQueryDto {
   @Max(12)
   public limit?: number;
 }
-

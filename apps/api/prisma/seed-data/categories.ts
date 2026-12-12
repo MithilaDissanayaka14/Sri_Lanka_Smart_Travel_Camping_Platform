@@ -71,4 +71,3 @@ export const CATEGORY_SEEDS: CategorySeedInput[] = [
     displayOrder: 6,
   },
 ];
-

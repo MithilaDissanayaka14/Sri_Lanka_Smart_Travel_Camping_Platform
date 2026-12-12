@@ -12,6 +12,7 @@ import { AiModule } from '@/integrations/ai/ai.module';
 import { CloudinaryModule } from '@/integrations/cloudinary/cloudinary.module';
 import { MapsModule } from '@/integrations/maps/maps.module';
 import { WeatherModule } from '@/integrations/weather/weather.module';
+import { AdminModule } from '@/modules/admin/admin.module';
 import { AuthModule } from '@/modules/auth/auth.module';
 import { CampingModule } from '@/modules/camping/camping.module';
 import { CategoriesModule } from '@/modules/categories/categories.module';
@@ -41,6 +42,7 @@ import { UsersModule } from '@/modules/users/users.module';
     HealthModule,
     UsersModule,
     AuthModule,
+    AdminModule,
     MediaModule,
     CategoriesModule,
     DestinationsModule,

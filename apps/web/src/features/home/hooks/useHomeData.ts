@@ -60,4 +60,3 @@ export function useFeaturedCamping(category: CampingCategoryType | 'all') {
     staleTime: 60_000,
   });
 }
-

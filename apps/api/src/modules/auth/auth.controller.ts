@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Patch, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   ApiBearerAuth,
@@ -17,6 +17,7 @@ import { type AuthenticatedUser, CurrentUser } from '@/common/decorators/current
 import { Public } from '@/common/decorators/public.decorator';
 import type { AppEnv } from '@/config/env.schema';
 import { AuthService, type SessionMetadata } from '@/modules/auth/auth.service';
+import { ChangePasswordDto } from '@/modules/auth/dto/change-password.dto';
 import { LoginDto } from '@/modules/auth/dto/login.dto';
 import { RefreshTokenDto } from '@/modules/auth/dto/refresh-token.dto';
 import { RegisterDto } from '@/modules/auth/dto/register.dto';
@@ -106,6 +107,24 @@ export class AuthController {
     await this.authService.logout(user.id, rawToken);
     this.clearRefreshCookie(res);
     return { loggedOut: true };
+  }
+
+  @Patch('password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Rotate password for the authenticated user and refresh session' })
+  @ApiOkResponse({ description: 'Password updated and fresh session issued' })
+  @ApiUnauthorizedResponse({ description: 'Incorrect current password or invalid token' })
+  public async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResponsePayload> {
+    const session = await this.authService.changePassword(user.id, dto, this.extractMetadata(req));
+    this.setRefreshCookie(res, session.refreshToken, session.refreshTokenMaxAgeMs);
+    return { user: session.user, tokens: session.tokens };
   }
 
   private extractMetadata(req: Request): SessionMetadata {

@@ -4,6 +4,7 @@ export interface SignedUploadRequest {
   folder: string;
   resourceType?: MediaResourceType;
   publicId?: string;
+  allowedFormats?: string;
 }
 
 export interface SignedUploadParams {
@@ -13,8 +14,20 @@ export interface SignedUploadParams {
   signature: string;
   folder: string;
   resourceType: MediaResourceType;
+  allowedFormats: string;
+  maxFileBytes: number;
   uploadUrl: string;
   publicId?: string;
+}
+
+export interface VerifiedCloudinaryAsset {
+  publicId: string;
+  secureUrl: string;
+  resourceType: MediaResourceType;
+  width: number;
+  height: number;
+  bytes: number;
+  format: string;
 }
 
 export interface MediaAssetReference {
@@ -29,6 +42,13 @@ export interface MediaAssetReference {
 
 export interface MediaStorageProvider {
   isConfigured(): boolean;
+  getCloudName(): string | undefined;
+  getMaxFileBytes(): number;
+  getMaxFilesPerRequest(): number;
   createSignedUploadParams(request: SignedUploadRequest): SignedUploadParams;
+  verifyUploadedAsset(
+    publicId: string,
+    resourceType?: MediaResourceType,
+  ): Promise<VerifiedCloudinaryAsset>;
   deleteAsset(publicId: string, resourceType?: MediaResourceType): Promise<{ deleted: boolean }>;
 }

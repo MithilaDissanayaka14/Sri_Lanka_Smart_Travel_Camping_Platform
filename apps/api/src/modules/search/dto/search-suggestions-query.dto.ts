@@ -23,4 +23,3 @@ export class SearchSuggestionsQueryDto extends LanguageQueryDto {
   @Max(20)
   public limit?: number;
 }
-

@@ -8,4 +8,3 @@ import { DestinationsService } from '@/modules/destinations/destinations.service
   exports: [DestinationsService],
 })
 export class DestinationsModule {}
-

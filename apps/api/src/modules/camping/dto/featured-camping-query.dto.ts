@@ -15,4 +15,3 @@ export class FeaturedCampingQueryDto extends LanguageQueryDto {
   @Max(12)
   public limit?: number;
 }
-

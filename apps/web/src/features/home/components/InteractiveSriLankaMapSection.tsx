@@ -544,7 +544,11 @@ export function InteractiveSriLankaMapSection({
                   <div className="relative h-52 overflow-hidden bg-surface-muted">
                     {selectedMarker.primaryImage ? (
                       <img
-                        src={selectedMarker.primaryImage.url}
+                        src={
+                          selectedMarker.primaryImage.mapThumbnailUrl ??
+                          selectedMarker.primaryImage.thumbnailUrl ??
+                          selectedMarker.primaryImage.url
+                        }
                         alt={selectedMarker.primaryImage.altText}
                         loading="lazy"
                         decoding="async"

@@ -30,10 +30,15 @@ export const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: optionalNonEmptyString,
   CLOUDINARY_API_KEY: optionalNonEmptyString,
   CLOUDINARY_API_SECRET: optionalNonEmptyString,
+  CLOUDINARY_MAX_FILE_BYTES: z.coerce.number().int().min(102400).max(26214400).default(10485760),
+  CLOUDINARY_MAX_FILES_PER_REQUEST: z.coerce.number().int().min(1).max(20).default(5),
 
   MAPBOX_ACCESS_TOKEN: optionalNonEmptyString,
   WEATHER_API_KEY: optionalNonEmptyString,
   AI_PROVIDER_API_KEY: optionalNonEmptyString,
+
+  ADMIN_BOOTSTRAP_EMAIL: optionalNonEmptyString,
+  ADMIN_BOOTSTRAP_PASSWORD: optionalNonEmptyString,
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

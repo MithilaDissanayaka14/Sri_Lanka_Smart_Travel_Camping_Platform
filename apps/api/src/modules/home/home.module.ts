@@ -22,4 +22,3 @@ import { TravelIntelligenceModule } from '@/modules/travel-intelligence/travel-i
   exports: [HomeService],
 })
 export class HomeModule {}
-

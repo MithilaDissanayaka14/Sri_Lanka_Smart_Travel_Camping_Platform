@@ -92,6 +92,7 @@ model User {
   updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
   refreshTokens     RefreshToken[]
   uploadedMedia     MediaAsset[]
+  auditLogs         AdminAuditLog[]
 
   @@map("users")
 }
@@ -162,6 +163,9 @@ model Destination {
   isFeatured          Boolean                              @default(false) @map("is_featured")
   featuredOrder       Int                                  @default(0) @map("featured_order")
   isMapFeatured       Boolean                              @default(false) @map("is_map_featured")
+  reviewedById        String?                              @map("reviewed_by_id") @db.Uuid
+  reviewedAt          DateTime?                            @map("reviewed_at") @db.Timestamptz(6)
+  rejectionReason     String?                              @map("rejection_reason") @db.VarChar(500)
   createdAt           DateTime                             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -170,6 +174,7 @@ model Destination {
 
   @@index([moderationStatus, operationalStatus, visibility, isFeatured, featuredOrder], map: "destinations_public_featured_idx")
   @@index([moderationStatus, operationalStatus, visibility, isMapFeatured], map: "destinations_public_map_idx")
+  @@index([moderationStatus, createdAt])
   @@index([categoryId])
   @@index([nameEn])
   @@map("destinations")
@@ -213,12 +218,16 @@ model CampingSite {
   isFeatured          Boolean                              @default(false) @map("is_featured")
   featuredOrder       Int                                  @default(0) @map("featured_order")
   isMapFeatured       Boolean                              @default(false) @map("is_map_featured")
+  reviewedById        String?                              @map("reviewed_by_id") @db.Uuid
+  reviewedAt          DateTime?                            @map("reviewed_at") @db.Timestamptz(6)
+  rejectionReason     String?                              @map("rejection_reason") @db.VarChar(500)
   createdAt           DateTime                             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   media MediaAsset[]
 
   @@index([moderationStatus, operationalStatus, visibility, isFeatured, featuredOrder], map: "camping_sites_public_featured_idx")
+  @@index([moderationStatus, createdAt])
   @@index([campingCategory])
   @@index([nameEn])
   @@map("camping_sites")
@@ -240,6 +249,8 @@ model MediaAsset {
   bytes            Int?
   altTextEn        String            @map("alt_text_en") @db.VarChar(240)
   altTextSi        String?           @map("alt_text_si") @db.VarChar(240)
+  captionEn        String?           @map("caption_en") @db.VarChar(280)
+  captionSi        String?           @map("caption_si") @db.VarChar(280)
   isPrimary        Boolean           @default(false) @map("is_primary")
   sortOrder        Int               @default(0) @map("sort_order")
   moderationStatus ModerationStatus  @default(APPROVED) @map("moderation_status")
@@ -300,4 +311,104 @@ model TravelIntelligenceRecord {
 
   @@index([isActive, type, validUntil])
   @@map("travel_intelligence_records")
+}
+
+enum SubmissionTargetType {
+  DESTINATION
+  CAMPING_SITE
+}
+
+enum ReviewModerationState {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+
+model AdminAuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorUserId   String?  @map("actor_user_id") @db.Uuid
+  actorEmail    String?  @map("actor_email") @db.VarChar(255)
+  action        String   @db.VarChar(80)
+  entityType    String   @map("entity_type") @db.VarChar(60)
+  entityId      String   @map("entity_id") @db.VarChar(120)
+  summary       String   @db.VarChar(320)
+  changesBefore Json?    @map("changes_before")
+  changesAfter  Json?    @map("changes_after")
+  requestIp     String?  @map("request_ip") @db.VarChar(64)
+  userAgent     String?  @map("user_agent") @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action])
+  @@map("admin_audit_logs")
+}
+
+model ContentSubmission {
+  id              String               @id @default(uuid()) @db.Uuid
+  entityType      SubmissionTargetType @map("entity_type")
+  targetEntityId  String?              @map("target_entity_id") @db.Uuid
+  titleEn         String               @map("title_en") @db.VarChar(160)
+  titleSi         String?              @map("title_si") @db.VarChar(160)
+  districtEn      String               @map("district_en") @db.VarChar(100)
+  submitterName   String?              @map("submitter_name") @db.VarChar(120)
+  submitterEmail  String?              @map("submitter_email") @db.VarChar(255)
+  submittedById   String?              @map("submitted_by_id") @db.Uuid
+  proposedPayload Json                 @map("proposed_payload")
+  evidenceUrl     String?              @map("evidence_url") @db.VarChar(500)
+  submitterNotes  String?              @map("submitter_notes") @db.VarChar(600)
+  status          ModerationStatus     @default(PENDING)
+  reviewedById    String?              @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?            @map("reviewed_at") @db.Timestamptz(6)
+  decisionReason  String?              @map("decision_reason") @db.VarChar(500)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@index([entityType, status])
+  @@map("content_submissions")
+}
+
+model ReviewModerationItem {
+  id              String                @id @default(uuid()) @db.Uuid
+  targetType      SubmissionTargetType  @map("target_type")
+  targetId        String                @map("target_id") @db.Uuid
+  targetName      String                @map("target_name") @db.VarChar(160)
+  authorName      String                @map("author_name") @db.VarChar(120)
+  rating          Int?
+  comment         String                @db.VarChar(1000)
+  flagReason      String?               @map("flag_reason") @db.VarChar(320)
+  isReport        Boolean               @default(false) @map("is_report")
+  moderationState ReviewModerationState @default(PENDING) @map("moderation_state")
+  reviewedById    String?               @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?             @map("reviewed_at") @db.Timestamptz(6)
+  decisionReason  String?               @map("decision_reason") @db.VarChar(500)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([moderationState, createdAt])
+  @@index([isReport, moderationState])
+  @@map("review_moderation_items")
+}
+
+model PlatformAnnouncement {
+  id          String    @id @default(uuid()) @db.Uuid
+  titleEn     String    @map("title_en") @db.VarChar(160)
+  titleSi     String    @map("title_si") @db.VarChar(160)
+  bodyEn      String    @map("body_en") @db.VarChar(600)
+  bodySi      String    @map("body_si") @db.VarChar(600)
+  severity    String    @default("INFO") @db.VarChar(30)
+  isActive    Boolean   @default(true) @map("is_active")
+  startsAt    DateTime? @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime? @map("ends_at") @db.Timestamptz(6)
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([isActive, createdAt])
+  @@map("platform_announcements")
 }

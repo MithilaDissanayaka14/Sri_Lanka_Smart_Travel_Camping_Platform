@@ -45,4 +45,3 @@ export class MapPreviewQueryDto extends LanguageQueryDto {
   @Max(180)
   public maxLng?: number;
 }
-
