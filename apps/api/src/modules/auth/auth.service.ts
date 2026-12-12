@@ -51,7 +51,7 @@ export class AuthService {
       throw new ConflictException('An account with this email already exists');
     }
 
-    const passwordHash = await argon2.hash(dto.password);
+    const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
     const user = await this.usersService.createUser({
       email: dto.email,
       passwordHash,
@@ -113,10 +113,16 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token signature');
     }
 
-    await this.prisma.refreshToken.update({
-      where: { id: storedToken.id },
+    // Atomic compare-and-revoke prevents concurrent refresh requests from minting duplicate sessions.
+    const revoked = await this.prisma.refreshToken.updateMany({
+      where: { id: storedToken.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+
+    if (revoked.count !== 1) {
+      await this.revokeAllUserTokens(storedToken.userId);
+      throw new UnauthorizedException('Refresh token has already been revoked');
+    }
 
     const user = await this.usersService.findByIdOrThrow(storedToken.userId);
     if (!user.isActive) {
@@ -189,7 +195,7 @@ export class AuthService {
       }),
     ]);
 
-    const tokenHash = await argon2.hash(refreshToken);
+    const tokenHash = await argon2.hash(refreshToken, { type: argon2.argon2id });
     const expiresAt = new Date(Date.now() + refreshTtlSeconds * 1000);
 
     await this.prisma.refreshToken.create({

@@ -1,46 +1,59 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { PreferencesProvider } from '@/app/providers/PreferencesProvider';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
+import { AuthProvider } from '@/features/auth/providers/AuthProvider';
 import { FeaturePlaceholderPage } from '@/features/home/FeaturePlaceholderPage';
 import { HomePage } from '@/features/home/HomePage';
 
 function renderHome(initialEntries: string[] = ['/']) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
   return render(
     <PreferencesProvider>
-      <MemoryRouter initialEntries={initialEntries}>
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route
-            path="/explore"
-            element={
-              <FeaturePlaceholderPage
-                title="Explore Destinations"
-                description="Explorer placeholder"
+      <QueryClientProvider client={client}>
+        <AuthProvider skipInitialRestore>
+          <MemoryRouter initialEntries={initialEntries}>
+            <Navbar />
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route
+                path="/explore"
+                element={
+                  <FeaturePlaceholderPage
+                    title="Explore Destinations"
+                    description="Explorer placeholder"
+                  />
+                }
               />
-            }
-          />
-          <Route
-            path="/planner"
-            element={
-              <FeaturePlaceholderPage
-                title="AI Smart Trip Planner"
-                description="Planner placeholder"
+              <Route
+                path="/planner"
+                element={
+                  <FeaturePlaceholderPage
+                    title="AI Smart Trip Planner"
+                    description="Planner placeholder"
+                  />
+                }
               />
-            }
-          />
-          <Route
-            path="/camping"
-            element={
-              <FeaturePlaceholderPage title="Camping Explorer" description="Camping placeholder" />
-            }
-          />
-        </Routes>
-        <Footer />
-      </MemoryRouter>
+              <Route
+                path="/camping"
+                element={
+                  <FeaturePlaceholderPage
+                    title="Camping Explorer"
+                    description="Camping placeholder"
+                  />
+                }
+              />
+            </Routes>
+            <Footer />
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>
     </PreferencesProvider>,
   );
 }

@@ -1,6 +1,16 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { AuthTokens, UserSummary } from '@sl-travel/shared-types';
 import type { Request, Response } from 'express';
 import { type AuthenticatedUser, CurrentUser } from '@/common/decorators/current-user.decorator';
@@ -28,7 +38,11 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @ApiOperation({ summary: 'Register a new user account' })
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: 'Register a new user account (role always USER)' })
+  @ApiCreatedResponse({ description: 'Account created and session issued' })
+  @ApiConflictResponse({ description: 'Email is already registered' })
+  @ApiTooManyRequestsResponse({ description: 'Too many registration attempts' })
   public async register(
     @Body() dto: RegisterDto,
     @Req() req: Request,
@@ -42,7 +56,11 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
   @ApiOperation({ summary: 'Authenticate with email and password' })
+  @ApiOkResponse({ description: 'Authenticated and session issued' })
+  @ApiUnauthorizedResponse({ description: 'Invalid email or password' })
+  @ApiTooManyRequestsResponse({ description: 'Too many login attempts' })
   public async login(
     @Body() dto: LoginDto,
     @Req() req: Request,
@@ -56,7 +74,11 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Rotate refresh token and issue a fresh access token' })
+  @ApiOkResponse({ description: 'Refresh token rotated and new access token issued' })
+  @ApiUnauthorizedResponse({ description: 'Invalid, expired, or revoked refresh token' })
+  @ApiTooManyRequestsResponse({ description: 'Too many refresh requests' })
   public async refresh(
     @Body() dto: RefreshTokenDto,
     @Req() req: Request,
@@ -72,6 +94,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Logout and revoke refresh token session' })
+  @ApiOkResponse({ description: 'Session revoked and refresh cookie cleared' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
   public async logout(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: RefreshTokenDto,

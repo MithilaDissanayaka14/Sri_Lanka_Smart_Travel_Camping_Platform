@@ -1,5 +1,10 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { MainLayout } from '@/app/layouts/MainLayout';
+import { AdminRoute, ProtectedRoute } from '@/features/auth/components/RouteGuards';
+import { AccountPage } from '@/features/auth/pages/AccountPage';
+import { AdminDashboardPage } from '@/features/auth/pages/AdminDashboardPage';
+import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { RegisterPage } from '@/features/auth/pages/RegisterPage';
 import { FeaturePlaceholderPage } from '@/features/home/FeaturePlaceholderPage';
 import { HomePage } from '@/features/home/HomePage';
 
@@ -7,6 +12,9 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+
         <Route element={<MainLayout />}>
           <Route index element={<HomePage />} />
           <Route
@@ -72,33 +80,24 @@ export function AppRouter() {
               />
             }
           />
-          <Route
-            path="notifications"
-            element={
-              <FeaturePlaceholderPage
-                title="Notifications"
-                description="Account trip reminders and safety alerts will appear here for authenticated users."
-              />
-            }
-          />
-          <Route
-            path="login"
-            element={
-              <FeaturePlaceholderPage
-                title="Sign In"
-                description="User authentication screen wired to /api/v1/auth/login will be implemented here."
-              />
-            }
-          />
-          <Route
-            path="register"
-            element={
-              <FeaturePlaceholderPage
-                title="Create Account"
-                description="User registration screen wired to /api/v1/auth/register will be implemented here."
-              />
-            }
-          />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="account" element={<AccountPage />} />
+            <Route
+              path="notifications"
+              element={
+                <FeaturePlaceholderPage
+                  title="Notifications"
+                  description="Account trip reminders and safety alerts will appear here for authenticated users."
+                />
+              }
+            />
+          </Route>
+
+          <Route element={<AdminRoute />}>
+            <Route path="admin" element={<AdminDashboardPage />} />
+          </Route>
+
           <Route
             path="about"
             element={

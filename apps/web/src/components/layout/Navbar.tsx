@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Bell, Compass, Globe, Menu, Moon, Search, Sun, UserCircle2, X } from 'lucide-react';
+import {
+  Bell,
+  Compass,
+  Globe,
+  LogOut,
+  Menu,
+  Moon,
+  Search,
+  ShieldCheck,
+  Sun,
+  UserCircle2,
+  X,
+} from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { USER_ROLES } from '@sl-travel/shared-types';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useLogout } from '@/features/auth/hooks/useLogout';
 import { HOME_COPY } from '@/features/home/data/home.i18n';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useTheme } from '@/hooks/useTheme';
@@ -9,6 +24,9 @@ import { cn } from '@/utils/cn';
 export function Navbar() {
   const { language, toggleLanguage } = useLanguage();
   const { resolvedTheme, toggleTheme } = useTheme();
+  const { user, isAuthenticated } = useAuth();
+  const logoutMutation = useLogout();
+
   const copy = HOME_COPY[language];
   const location = useLocation();
   const navigate = useNavigate();
@@ -44,7 +62,7 @@ export function Navbar() {
   ];
 
   const handleGlobalSearch = () => {
-    setMobileMenuOpen(false);
+    closeMenus();
     if (isHome) {
       const input = document.getElementById('quick-search-input');
       if (input) {
@@ -54,6 +72,12 @@ export function Navbar() {
       }
     }
     navigate('/explore');
+  };
+
+  const handleLogout = async () => {
+    closeMenus();
+    await logoutMutation.mutateAsync();
+    navigate('/', { replace: true });
   };
 
   return (
@@ -68,6 +92,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
+          onClick={closeMenus}
           className="flex shrink-0 items-center gap-2.5 rounded-lg py-1 pr-2 text-warm-white transition-opacity hover:opacity-90"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-nature text-white shadow-xs ring-1 ring-white/20">
@@ -136,58 +161,93 @@ export function Navbar() {
             )}
           </button>
 
-          <Link
-            to="/notifications"
-            aria-label={copy.nav.notifications}
-            className="hidden h-9 w-9 items-center justify-center rounded-lg text-warm-white/85 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
-          >
-            <Bell className="h-4 w-4" aria-hidden="true" />
-          </Link>
-
-          <div className="relative hidden sm:block">
-            <button
-              type="button"
-              onClick={() => setAccountMenuOpen((prev) => !prev)}
-              aria-expanded={accountMenuOpen}
-              aria-haspopup="menu"
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-nature px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-nature-dark"
-            >
-              <UserCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>{copy.nav.login}</span>
-            </button>
-
-            {accountMenuOpen ? (
-              <div
-                role="menu"
-                className="absolute right-0 mt-2 w-48 rounded-xl border border-border bg-surface-card p-1.5 text-ink shadow-xl"
+          {isAuthenticated && user ? (
+            <>
+              <Link
+                to="/notifications"
+                aria-label={copy.nav.notifications}
+                className="hidden h-9 w-9 items-center justify-center rounded-lg text-warm-white/85 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
               >
-                <Link
-                  role="menuitem"
-                  to="/login"
-                  onClick={closeMenus}
-                  className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+                <Bell className="h-4 w-4" aria-hidden="true" />
+              </Link>
+
+              <div className="relative hidden sm:block">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-nature px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-nature-dark"
                 >
-                  {copy.nav.login}
-                </Link>
-                <Link
-                  role="menuitem"
-                  to="/register"
-                  onClick={closeMenus}
-                  className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-muted"
-                >
-                  {copy.nav.register}
-                </Link>
-                <Link
-                  role="menuitem"
-                  to="/notifications"
-                  onClick={closeMenus}
-                  className="block rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-surface-muted hover:text-ink"
-                >
-                  {copy.nav.notifications}
-                </Link>
+                  <UserCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span className="max-w-[110px] truncate">{user.fullName.split(' ')[0]}</span>
+                </button>
+
+                {accountMenuOpen ? (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 rounded-xl border border-border bg-surface-card p-1.5 text-ink shadow-xl"
+                  >
+                    <div className="border-b border-border px-3 py-2">
+                      <p className="truncate text-sm font-semibold text-ink">{user.fullName}</p>
+                      <p className="truncate text-xs text-ink-muted">{user.email}</p>
+                    </div>
+                    <Link
+                      role="menuitem"
+                      to="/account"
+                      onClick={closeMenus}
+                      className="mt-1 block rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+                    >
+                      {copy.nav.myAccount}
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      to="/notifications"
+                      onClick={closeMenus}
+                      className="block rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-surface-muted hover:text-ink"
+                    >
+                      {copy.nav.notifications}
+                    </Link>
+                    {user.role === USER_ROLES.ADMIN ? (
+                      <Link
+                        role="menuitem"
+                        to="/admin"
+                        onClick={closeMenus}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-forest hover:bg-surface-muted dark:text-gold"
+                      >
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                        <span>{copy.nav.adminDashboard}</span>
+                      </Link>
+                    ) : null}
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={handleLogout}
+                      className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-lg border-t border-border px-3 py-2 text-left text-sm font-medium text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      <span>{copy.nav.logout}</span>
+                    </button>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
+            </>
+          ) : (
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <Link
+                to="/login"
+                className="inline-flex h-9 items-center rounded-lg border border-white/20 bg-white/8 px-3 text-xs font-semibold text-warm-white transition-colors hover:bg-white/15"
+              >
+                {copy.nav.login}
+              </Link>
+              <Link
+                to="/register"
+                className="inline-flex h-9 items-center rounded-lg bg-nature px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-nature-dark"
+              >
+                {copy.nav.register}
+              </Link>
+            </div>
+          )}
 
           <button
             type="button"
@@ -232,22 +292,53 @@ export function Navbar() {
             ))}
           </nav>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/12 pt-4">
-            <Link
-              to="/login"
-              onClick={closeMenus}
-              className="flex items-center justify-center rounded-xl border border-white/20 px-3 py-2.5 text-sm font-medium text-warm-white hover:bg-white/10"
-            >
-              {copy.nav.login}
-            </Link>
-            <Link
-              to="/register"
-              onClick={closeMenus}
-              className="flex items-center justify-center rounded-xl bg-nature px-3 py-2.5 text-sm font-semibold text-white hover:bg-nature-dark"
-            >
-              {copy.nav.register}
-            </Link>
-          </div>
+          {isAuthenticated && user ? (
+            <div className="mt-4 space-y-2 border-t border-white/12 pt-4">
+              <Link
+                to="/account"
+                onClick={closeMenus}
+                className="flex items-center justify-between rounded-xl border border-white/20 px-3.5 py-2.5 text-sm font-medium text-warm-white hover:bg-white/10"
+              >
+                <span>{copy.nav.myAccount}</span>
+                <span className="text-xs text-sage">{user.fullName}</span>
+              </Link>
+              {user.role === USER_ROLES.ADMIN ? (
+                <Link
+                  to="/admin"
+                  onClick={closeMenus}
+                  className="flex items-center gap-2 rounded-xl border border-gold/30 bg-white/5 px-3.5 py-2.5 text-sm font-medium text-gold hover:bg-white/10"
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>{copy.nav.adminDashboard}</span>
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600/80 px-3 py-2.5 text-sm font-semibold text-white hover:bg-red-600"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>{copy.nav.logout}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/12 pt-4">
+              <Link
+                to="/login"
+                onClick={closeMenus}
+                className="flex items-center justify-center rounded-xl border border-white/20 px-3 py-2.5 text-sm font-medium text-warm-white hover:bg-white/10"
+              >
+                {copy.nav.login}
+              </Link>
+              <Link
+                to="/register"
+                onClick={closeMenus}
+                className="flex items-center justify-center rounded-xl bg-nature px-3 py-2.5 text-sm font-semibold text-white hover:bg-nature-dark"
+              >
+                {copy.nav.register}
+              </Link>
+            </div>
+          )}
         </div>
       ) : null}
     </header>

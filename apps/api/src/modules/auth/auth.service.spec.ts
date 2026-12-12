@@ -1,4 +1,4 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Language, UserRole } from '@prisma/client';
@@ -27,7 +27,6 @@ describe('AuthService', () => {
       refreshToken: {
         create: jest.fn().mockResolvedValue({}),
         findUnique: jest.fn(),
-        update: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     } as unknown as PrismaService;
@@ -51,7 +50,7 @@ describe('AuthService', () => {
     return { prisma, usersService, service };
   };
 
-  it('registers a new user with hashed password and persisted hashed refresh token', async () => {
+  it('registers a new user with Argon2id password hash and persisted hashed refresh token', async () => {
     const { prisma, usersService, service } = makeMocks();
     (usersService.findByEmail as jest.Mock).mockResolvedValue(null);
     (usersService.createUser as jest.Mock).mockResolvedValue({
@@ -74,15 +73,16 @@ describe('AuthService', () => {
     );
 
     expect(result.user.email).toBe('nimal@example.lk');
+    expect(result.user.role).toBe('USER');
     expect(result.tokens.accessToken).toBeDefined();
     expect(result.refreshToken).toBeDefined();
 
     const createUserCall = (usersService.createUser as jest.Mock).mock.calls[0][0];
-    expect(createUserCall.passwordHash).not.toBe('StrongPassword123!');
+    expect(createUserCall.passwordHash).toMatch(/^\$argon2id\$/);
     expect(await argon2.verify(createUserCall.passwordHash, 'StrongPassword123!')).toBe(true);
 
     const tokenCreateCall = (prisma.refreshToken.create as jest.Mock).mock.calls[0][0];
-    expect(tokenCreateCall.data.tokenHash).not.toBe(result.refreshToken);
+    expect(tokenCreateCall.data.tokenHash).toMatch(/^\$argon2id\$/);
     expect(await argon2.verify(tokenCreateCall.data.tokenHash, result.refreshToken)).toBe(true);
   });
 
@@ -102,9 +102,42 @@ describe('AuthService', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('rejects invalid login password', async () => {
+  it('authenticates valid credentials and issues session tokens', async () => {
     const { usersService, service } = makeMocks();
-    const passwordHash = await argon2.hash('CorrectPassword123!');
+    const passwordHash = await argon2.hash('CorrectPassword123!', { type: argon2.argon2id });
+    (usersService.findByEmail as jest.Mock).mockResolvedValue({
+      id: 'user-1',
+      email: 'nimal@example.lk',
+      passwordHash,
+      fullName: 'Nimal Silva',
+      role: UserRole.USER,
+      preferredLanguage: Language.EN,
+      isActive: true,
+      createdAt: new Date(),
+    });
+
+    const result = await service.login(
+      { email: 'nimal@example.lk', password: 'CorrectPassword123!' },
+      {},
+    );
+
+    expect(result.user.id).toBe('user-1');
+    expect(result.tokens.accessToken).toBeTruthy();
+    expect(result.refreshToken).toBeTruthy();
+  });
+
+  it('rejects unknown email with generic UnauthorizedException', async () => {
+    const { usersService, service } = makeMocks();
+    (usersService.findByEmail as jest.Mock).mockResolvedValue(null);
+
+    await expect(
+      service.login({ email: 'unknown@example.lk', password: 'SomePassword123!' }, {}),
+    ).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
+  });
+
+  it('rejects invalid login password with generic UnauthorizedException', async () => {
+    const { usersService, service } = makeMocks();
+    const passwordHash = await argon2.hash('CorrectPassword123!', { type: argon2.argon2id });
     (usersService.findByEmail as jest.Mock).mockResolvedValue({
       id: 'user-1',
       email: 'nimal@example.lk',
@@ -118,7 +151,78 @@ describe('AuthService', () => {
 
     await expect(
       service.login({ email: 'nimal@example.lk', password: 'WrongPassword!' }, {}),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(new UnauthorizedException('Invalid email or password'));
+  });
+
+  it('rejects deactivated user accounts on login', async () => {
+    const { usersService, service } = makeMocks();
+    (usersService.findByEmail as jest.Mock).mockResolvedValue({
+      id: 'user-1',
+      email: 'inactive@example.lk',
+      passwordHash: 'hash',
+      fullName: 'Inactive User',
+      role: UserRole.USER,
+      preferredLanguage: Language.EN,
+      isActive: false,
+      createdAt: new Date(),
+    });
+
+    await expect(
+      service.login({ email: 'inactive@example.lk', password: 'AnyPassword1!' }, {}),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('rotates valid refresh token and issues new tokens', async () => {
+    const { prisma, usersService, service } = makeMocks();
+    const rawRefreshToken = await jwtService.signAsync(
+      { sub: 'user-1', jti: 'token-1', type: 'refresh' },
+      { secret: configValues.JWT_REFRESH_SECRET, expiresIn: 3600 },
+    );
+    const tokenHash = await argon2.hash(rawRefreshToken, { type: argon2.argon2id });
+
+    (prisma.refreshToken.findUnique as jest.Mock).mockResolvedValue({
+      id: 'token-1',
+      userId: 'user-1',
+      tokenHash,
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null,
+    });
+    (usersService.findByIdOrThrow as jest.Mock).mockResolvedValue({
+      id: 'user-1',
+      email: 'nimal@example.lk',
+      fullName: 'Nimal Silva',
+      role: 'USER',
+      preferredLanguage: 'en',
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    });
+
+    const result = await service.refresh(rawRefreshToken, { userAgent: 'jest' });
+
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { id: 'token-1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(result.tokens.accessToken).toBeTruthy();
+    expect(result.refreshToken).not.toBe(rawRefreshToken);
+  });
+
+  it('rejects expired refresh token', async () => {
+    const { prisma, service } = makeMocks();
+    const rawRefreshToken = await jwtService.signAsync(
+      { sub: 'user-1', jti: 'token-exp', type: 'refresh' },
+      { secret: configValues.JWT_REFRESH_SECRET, expiresIn: 3600 },
+    );
+
+    (prisma.refreshToken.findUnique as jest.Mock).mockResolvedValue({
+      id: 'token-exp',
+      userId: 'user-1',
+      tokenHash: 'unused',
+      expiresAt: new Date(Date.now() - 10_000),
+      revokedAt: null,
+    });
+
+    await expect(service.refresh(rawRefreshToken, {})).rejects.toThrow(UnauthorizedException);
   });
 
   it('revokes all sessions if a previously revoked refresh token is reused', async () => {
@@ -139,6 +243,21 @@ describe('AuthService', () => {
     await expect(service.refresh(rawRefreshToken, {})).rejects.toThrow(UnauthorizedException);
     expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
       where: { userId: 'user-1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+  });
+
+  it('revokes matching refresh token on logout', async () => {
+    const { prisma, service } = makeMocks();
+    const rawRefreshToken = await jwtService.signAsync(
+      { sub: 'user-1', jti: 'token-logout', type: 'refresh' },
+      { secret: configValues.JWT_REFRESH_SECRET, expiresIn: 3600 },
+    );
+
+    await service.logout('user-1', rawRefreshToken);
+
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { id: 'token-logout', userId: 'user-1', revokedAt: null },
       data: { revokedAt: expect.any(Date) },
     });
   });
