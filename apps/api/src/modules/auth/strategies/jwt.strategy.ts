@@ -5,6 +5,7 @@ import type { UserRole } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { AuthenticatedUser } from '@/common/decorators/current-user.decorator';
 import type { AppEnv } from '@/config/env.schema';
+import { PrismaService } from '@/database/prisma.service';
 
 export interface AccessTokenPayload {
   sub: string;
@@ -15,7 +16,10 @@ export interface AccessTokenPayload {
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(configService: ConfigService<AppEnv, true>) {
+  constructor(
+    configService: ConfigService<AppEnv, true>,
+    private readonly prisma: PrismaService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -23,15 +27,30 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  public validate(payload: AccessTokenPayload): AuthenticatedUser {
+  public async validate(payload: AccessTokenPayload): Promise<AuthenticatedUser> {
     if (payload.type !== 'access' || !payload.sub) {
       throw new UnauthorizedException('Invalid access token payload');
     }
 
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        isActive: true,
+      },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('Account is deactivated or unavailable');
+    }
+
+    // Re-read authoritative role from database rather than trusting token claim blindly.
     return {
-      id: payload.sub,
-      email: payload.email,
-      role: payload.role,
+      id: user.id,
+      email: user.email,
+      role: user.role,
     };
   }
 }

@@ -38,7 +38,10 @@ export function AdminRoute() {
 
   if (!isAuthenticated) {
     const requestedPath = sanitizeReturnTo(`${location.pathname}${location.search}`);
-    return <Navigate to={`/login?returnTo=${encodeURIComponent(requestedPath)}`} replace />;
+    const loginTarget = requestedPath.startsWith('/admin')
+      ? `/admin/login?returnTo=${encodeURIComponent(requestedPath)}`
+      : '/admin/login';
+    return <Navigate to={loginTarget} replace />;
   }
 
   if (user?.role !== USER_ROLES.ADMIN) {

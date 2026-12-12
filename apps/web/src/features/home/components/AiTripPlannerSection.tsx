@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Compass, Sparkles, Tent } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
-import campForestWaterfallImg from '@/assets/images/camp-forest-waterfall.jpg';
 import { Button } from '@/components/ui/Button';
 import { Reveal } from '@/components/ui/Reveal';
 import { HOME_COPY } from '@/features/home/data/home.i18n';
@@ -23,7 +22,11 @@ const quickPlannerSchema = z.object({
 type QuickPlannerFormValues = z.infer<typeof quickPlannerSchema>;
 type QuickPlannerFormInput = z.input<typeof quickPlannerSchema>;
 
-export function AiTripPlannerSection() {
+interface AiTripPlannerSectionProps {
+  defaultDurationDays?: number;
+}
+
+export function AiTripPlannerSection({ defaultDurationDays = 3 }: AiTripPlannerSectionProps) {
   const { language } = useLanguage();
   const copy = HOME_COPY[language];
   const navigate = useNavigate();
@@ -37,7 +40,7 @@ export function AiTripPlannerSection() {
     defaultValues: {
       startingLocation: '',
       destinationOrInterest: 'Ella & Hill Country',
-      durationDays: 3,
+      durationDays: defaultDurationDays,
       budgetLkr: '',
     },
   });
@@ -63,20 +66,32 @@ export function AiTripPlannerSection() {
       <Reveal>
         <div className="overflow-hidden rounded-3xl border border-border bg-surface-card shadow-lg">
           <div className="grid lg:grid-cols-12">
-            {/* Scenic visual panel */}
-            <div className="relative flex min-h-[280px] flex-col justify-end overflow-hidden bg-forest p-6 text-warm-white sm:p-8 lg:col-span-5 lg:min-h-[440px]">
-              <img
-                src={campForestWaterfallImg}
-                alt="Highland forest waterfall and serene eco-camping clearing at dusk"
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-              <div
+            {/* Atmospheric Forest Green visual panel */}
+            <div className="relative flex min-h-[280px] flex-col justify-between overflow-hidden bg-gradient-to-br from-forest-deep via-forest to-[#295740] p-6 text-warm-white sm:p-8 lg:col-span-5 lg:min-h-[440px]">
+              <svg
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-forest-deep/95 via-forest-deep/65 to-forest-deep/30"
-              />
-              <div className="relative z-10">
+                viewBox="0 0 420 260"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-56 w-full opacity-25"
+                preserveAspectRatio="none"
+              >
+                <path d="M0 190 Q 95 105, 200 165 T 420 130 L 420 260 L 0 260 Z" fill="#4D8060" />
+                <path
+                  d="M0 220 Q 130 165, 270 205 T 420 185 L 420 260 L 0 260 Z"
+                  fill="#E9B96E"
+                  opacity="0.25"
+                />
+              </svg>
+
+              <div className="relative z-10 flex items-center gap-2 text-xs text-sage/85">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-gold ring-1 ring-white/20">
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-sage ring-1 ring-white/20">
+                  <Tent className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </div>
+
+              <div className="relative z-10 mt-6">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-forest-deep/70 px-3 py-1 text-xs font-semibold text-gold backdrop-blur-sm">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{copy.aiPlanner.eyebrow}</span>

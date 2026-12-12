@@ -1,5 +1,4 @@
-import type { SupportedLanguage } from '@sl-travel/shared-types';
-import type { VerificationKind } from '@/features/home/types/home.types';
+import type { SupportedLanguage, VerificationStatus } from '@sl-travel/shared-types';
 
 export interface HomeCopy {
   brandName: string;
@@ -48,6 +47,8 @@ export interface HomeCopy {
       attraction: string;
       service: string;
     };
+    loadingSuggestions: string;
+    suggestionsError: string;
     noSuggestions: string;
   };
   mapPreview: {
@@ -74,11 +75,14 @@ export interface HomeCopy {
     fallbackNote: string;
     locationDenied: string;
     locationCentered: string;
+    approximateNote: string;
+    emptyState: string;
   };
   exploreCategories: {
     eyebrow: string;
     title: string;
     description: string;
+    emptyState: string;
   };
   popularDestinations: {
     eyebrow: string;
@@ -86,7 +90,8 @@ export interface HomeCopy {
     description: string;
     viewAll: string;
     viewDetails: string;
-    demoNote: string;
+    emptyState: string;
+    sourcePrefix: string;
   };
   camping: {
     eyebrow: string;
@@ -95,6 +100,8 @@ export interface HomeCopy {
     viewAll: string;
     viewDetails: string;
     legalNotice: string;
+    emptyState: string;
+    showAllButton: string;
   };
   aiPlanner: {
     eyebrow: string;
@@ -116,7 +123,8 @@ export interface HomeCopy {
     title: string;
     description: string;
     openTool: string;
-    disclaimer: string;
+    unavailableLabel: string;
+    sourcePrefix: string;
   };
   responsibleTourism: {
     eyebrow: string;
@@ -124,6 +132,13 @@ export interface HomeCopy {
     description: string;
     learnMore: string;
     primaryCta: string;
+    emptyState: string;
+  };
+  states: {
+    loadingData: string;
+    errorTitle: string;
+    errorBody: string;
+    retryButton: string;
   };
   footer: {
     description: string;
@@ -150,7 +165,7 @@ export interface HomeCopy {
     };
     copyright: string;
   };
-  verificationLabels: Record<VerificationKind, string>;
+  verificationLabels: Record<VerificationStatus, string>;
 }
 
 export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
@@ -202,15 +217,17 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
         attraction: 'Attractions',
         service: 'Services',
       },
-      noSuggestions: 'No matching demo places found — search anyway to open Explorer.',
+      loadingSuggestions: 'Searching Sri Lanka records...',
+      suggestionsError: 'Search suggestions unavailable right now.',
+      noSuggestions: 'No matching published places found — press Search to open Explorer.',
     },
     mapPreview: {
       eyebrow: 'Interactive Island Preview',
       title: 'Explore Sri Lanka on the Map',
-      description: 'Discover popular destinations across the island.',
+      description: 'Discover approved public destinations and camp zones across the island.',
       openFullMap: 'Open Full Map',
       filters: {
-        all: 'All (15)',
+        all: 'All',
         destination: 'Destinations',
         camping: 'Camping',
         attraction: 'Attractions',
@@ -226,33 +243,39 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       selectMarkerHint: 'Select any marker on the map to inspect a location preview.',
       fallbackBadge: 'Interactive Topographic Preview',
       fallbackNote:
-        'Vector map tiles activate once VITE_MAPBOX_PUBLIC_TOKEN is configured. Approximate validated coordinates shown.',
+        'Vector map tiles activate once VITE_MAPBOX_PUBLIC_TOKEN is configured. Public database coordinates shown.',
       locationDenied: 'Location permission was not granted.',
       locationCentered: 'Browser location available for nearby filtering.',
+      approximateNote: 'Approximate public region coordinate',
+      emptyState: 'No public map markers match this category filter yet.',
     },
     exploreCategories: {
       eyebrow: 'Quick Discovery',
       title: 'Explore by Category',
       description: 'Jump straight into the part of your Sri Lankan journey you want to plan first.',
+      emptyState: 'Categories are not available yet.',
     },
     popularDestinations: {
       eyebrow: 'Curated Island Highlights',
       title: 'Popular Destinations',
       description:
-        'Featured places across Sri Lanka’s cultural triangle, central highlands, and coastline.',
+        'Featured approved destinations across Sri Lanka’s cultural triangle, central highlands, and coastline.',
       viewAll: 'View All',
       viewDetails: 'View Details',
-      demoNote: 'Curated preview — live ratings and crowd figures require backend data.',
+      emptyState: 'No featured destinations have been published yet.',
+      sourcePrefix: 'Source:',
     },
     camping: {
       eyebrow: 'Camping Intelligence',
       title: 'Camping Experiences',
       description:
-        'Explore camping types across Sri Lanka with clear permission, permit, and verification transparency.',
+        'Explore camping types across Sri Lanka with clear authority, permit, and verification transparency.',
       viewAll: 'View All Camping Sites',
       viewDetails: 'View Details',
       legalNotice:
-        'Always confirm authority permits and private land permissions before pitching camp.',
+        'Always confirm DWC, Forest Department, or private land permits before pitching camp.',
+      emptyState: 'No approved public camping sites are currently listed under this category.',
+      showAllButton: 'Show all featured sites',
     },
     aiPlanner: {
       eyebrow: 'Smart Itinerary Assistant',
@@ -274,10 +297,10 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       eyebrow: 'Platform Capabilities',
       title: 'Travel Intelligence',
       description:
-        'Built to bring routes, public transport, road awareness, weather context, signal coverage, and visitor trends together.',
+        'Weather, road conditions, network coverage, and visitor context — showing verified feeds or explicit unavailable states.',
       openTool: 'Open tool',
-      disclaimer:
-        'Live feeds await backend integration; unavailable states are always shown explicitly.',
+      unavailableLabel: 'Unavailable',
+      sourcePrefix: 'Source:',
     },
     responsibleTourism: {
       eyebrow: 'Protect Sri Lanka',
@@ -286,6 +309,14 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
         'Practical field habits to safeguard Sri Lanka’s wildlife corridors, national parks, forests, and rural communities.',
       learnMore: 'Learn More',
       primaryCta: 'Learn Responsible Travel',
+      emptyState: 'Responsible tourism guidance is not available right now.',
+    },
+    states: {
+      loadingData: 'Loading verified Sri Lanka travel data...',
+      errorTitle: 'Unable to load live Home Page data',
+      errorBody:
+        'The backend API could not be reached. Ensure the API server is running and retry.',
+      retryButton: 'Retry',
     },
     footer: {
       description:
@@ -314,10 +345,11 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       copyright: '© 2026 Sri Lanka Smart Travel & Camping Platform. All rights reserved.',
     },
     verificationLabels: {
-      curated_preview: 'Curated Preview',
-      permission_required: 'Permit / Permission Required',
-      community_reported: 'Community Reported',
-      verification_pending: 'Verification Pending',
+      OFFICIALLY_VERIFIED: 'Officially Verified',
+      COMMUNITY_REPORTED: 'Community Reported',
+      ESTIMATED: 'Estimated',
+      OUTDATED: 'Outdated',
+      UNVERIFIED: 'Unverified',
     },
   },
   si: {
@@ -368,15 +400,17 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
         attraction: 'ආකර්ෂණ',
         service: 'සේවා',
       },
-      noSuggestions: 'ගැළපෙන ස්ථාන හමු නොවීය — ගවේෂණ පිටුවේ සොයන්න.',
+      loadingSuggestions: 'දත්ත සොයමින් පවතී...',
+      suggestionsError: 'දැනට සෙවුම් යෝජනා ලබාගත නොහැක.',
+      noSuggestions: 'ගැළපෙන අනුමත ස්ථාන හමු නොවීය — ගවේෂණ පිටුවේ සොයන්න.',
     },
     mapPreview: {
       eyebrow: 'අන්තර්ක්‍රියාකාරී දිවයින් පෙරදසුන',
       title: 'සිතියමෙන් ශ්‍රී ලංකාව ගවේෂණය කරන්න',
-      description: 'දිවයින පුරා ජනප්‍රිය සංචාරක ස්ථාන සොයා ගන්න.',
+      description: 'දිවයින පුරා අනුමත පොදු ගමනාන්ත සහ කඳවුරු කලාප සොයා ගන්න.',
       openFullMap: 'සම්පූර්ණ සිතියම විවෘත කරන්න',
       filters: {
-        all: 'සියල්ල (15)',
+        all: 'සියල්ල',
         destination: 'ගමනාන්ත',
         camping: 'කඳවුරු',
         attraction: 'ආකර්ෂණ',
@@ -392,22 +426,26 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       selectMarkerHint: 'ස්ථානයක කෙටි විස්තර බැලීමට සිතියම් සලකුණක් තෝරන්න.',
       fallbackBadge: 'අන්තර්ක්‍රියාකාරී සිතියම් පෙරදසුන',
       fallbackNote:
-        'VITE_MAPBOX_PUBLIC_TOKEN එක් කළ පසු Mapbox සිතියම් ස්ථර සක්‍රිය වේ. දැනට පූර්ව පරීක්ෂිත ආසන්න ඛණ්ඩාංක දැක්වේ.',
+        'VITE_MAPBOX_PUBLIC_TOKEN එක් කළ පසු Mapbox සිතියම් ස්ථර සක්‍රිය වේ. දත්ත ගබඩාවේ පොදු ඛණ්ඩාංක දැක්වේ.',
       locationDenied: 'ස්ථාන අවසරය ලබා දී නොමැත.',
       locationCentered: 'ආසන්න ස්ථාන පෙරීම සඳහා බ්‍රවුසර ස්ථානය සූදානම්.',
+      approximateNote: 'ආසන්න පොදු කලාප ඛණ්ඩාංකයකි',
+      emptyState: 'මෙම ප්‍රවර්ගය සඳහා සිතියම් ස්ථාන හමු නොවීය.',
     },
     exploreCategories: {
       eyebrow: 'ඉක්මන් ගවේෂණය',
       title: 'ප්‍රවර්ගය අනුව ගවේෂණය කරන්න',
       description: 'ඔබේ ශ්‍රී ලංකා චාරිකාව සැලසුම් කිරීමට අවශ්‍ය අංශය කෙලින්ම තෝරන්න.',
+      emptyState: 'ප්‍රවර්ග දැනට ලබාගත නොහැක.',
     },
     popularDestinations: {
       eyebrow: 'තෝරාගත් දිවයින් ස්ථාන',
       title: 'ජනප්‍රිය ගමනාන්ත',
-      description: 'සංස්කෘතික ත්‍රිකෝණය, මධ්‍යම කඳුකරය සහ වෙරළ තීරයේ විශේෂිත ගමනාන්ත.',
+      description: 'සංස්කෘතික ත්‍රිකෝණය, මධ්‍යම කඳුකරය සහ වෙරළ තීරයේ අනුමත විශේෂිත ගමනාන්ත.',
       viewAll: 'සියල්ල බලන්න',
       viewDetails: 'විස්තර බලන්න',
-      demoNote: 'පූර්ව දර්ශන දත්ත — සජීවී ඇගයීම් පසුබිම් සේවාව හරහා ලැබේ.',
+      emptyState: 'ප්‍රකාශිත ගමනාන්ත තවම ඇතුළත් කර නොමැත.',
+      sourcePrefix: 'මූලාශ්‍රය:',
     },
     camping: {
       eyebrow: 'කඳවුරු බැඳීමේ තොරතුරු',
@@ -415,7 +453,9 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       description: 'නීතිමය අවසර, බලපත්‍ර සහ සත්‍යාපන තත්ත්වය පැහැදිලිව දක්වමින් ශ්‍රී ලංකාවේ කඳවුරු වර්ග හඳුනාගන්න.',
       viewAll: 'සියලු කඳවුරු ස්ථාන බලන්න',
       viewDetails: 'විස්තර බලන්න',
-      legalNotice: 'කඳවුරු බැඳීමට පෙර අදාළ ආයතන හෝ ඉඩම් හිමි අවසර තහවුරු කර ගන්න.',
+      legalNotice: 'කඳවුරු බැඳීමට පෙර DWC, වන සංරක්ෂණ හෝ ඉඩම් හිමි අවසර තහවුරු කර ගන්න.',
+      emptyState: 'මෙම ප්‍රවර්ගය යටතේ අනුමත කඳවුරු ස්ථාන දැනට නොමැත.',
+      showAllButton: 'සියලු විශේෂිත ස්ථාන පෙන්වන්න',
     },
     aiPlanner: {
       eyebrow: 'බුද්ධිමත් චාරිකා සහායක',
@@ -435,10 +475,10 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
     travelIntelligence: {
       eyebrow: 'වේදිකා හැකියාවන්',
       title: 'සංචාරක බුද්ධි තොරතුරු',
-      description:
-        'මාර්ග, පොදු ප්‍රවාහනය, මාර්ග තත්ත්වය, කාලගුණ සන්දර්භය, ජාල ආවරණය සහ සංචාරක තදබදය එක තැනකට ගෙන එයි.',
+      description: 'කාලගුණය, මාර්ග තත්ත්වය සහ ජාල ආවරණය — සත්‍යාපිත දත්ත හෝ නොමැති බව පැහැදිලිව දක්වයි.',
       openTool: 'මෙවලම විවෘත කරන්න',
-      disclaimer: 'සජීවී දත්ත පසුබිම් API සම්බන්ධතාවයෙන් පසුව සක්‍රිය වේ.',
+      unavailableLabel: 'ලබාගත නොහැක',
+      sourcePrefix: 'මූලාශ්‍රය:',
     },
     responsibleTourism: {
       eyebrow: 'ශ්‍රී ලංකාව සුරකිමු',
@@ -446,6 +486,13 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       description: 'ශ්‍රී ලංකාවේ වනජීවීන්, ජාතික වනෝද්‍යාන, වනාන්තර සහ ප්‍රජාවන් සුරැකීම සඳහා ප්‍රායෝගික පුරුදු.',
       learnMore: 'තව දැනගන්න',
       primaryCta: 'වගකිවයුතු සංචාරක මගපෙන්වීම',
+      emptyState: 'වගකිවයුතු සංචාරක උපදෙස් දැනට ලබාගත නොහැක.',
+    },
+    states: {
+      loadingData: 'සත්‍යාපිත ශ්‍රී ලංකා සංචාරක දත්ත පූරණය වෙමින් පවතී...',
+      errorTitle: 'මුල් පිටුවේ සජීවී දත්ත පූරණය කළ නොහැක',
+      errorBody: 'පසුබිම් API සේවාදායකය වෙත සම්බන්ධ වීමට නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.',
+      retryButton: 'නැවත උත්සාහ කරන්න',
     },
     footer: {
       description:
@@ -474,10 +521,11 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       copyright: '© 2026 ශ්‍රී ලංකා ස්මාර්ට් ට්‍රැවල් සහ කඳවුරු බැඳීමේ වේදිකාව.',
     },
     verificationLabels: {
-      curated_preview: 'තෝරාගත් පෙරදසුන',
-      permission_required: 'අවසර / බලපත්‍ර අවශ්‍යයි',
-      community_reported: 'ප්‍රජා වාර්තා',
-      verification_pending: 'සත්‍යාපනය අපේක්ෂිතයි',
+      OFFICIALLY_VERIFIED: 'නිල වශයෙන් සත්‍යාපිතයි',
+      COMMUNITY_REPORTED: 'ප්‍රජා වාර්තා',
+      ESTIMATED: 'ඇස්තමේන්තුගතයි',
+      OUTDATED: 'යාවත්කාලීන නොවූ',
+      UNVERIFIED: 'සත්‍යාපනය නොකළ',
     },
   },
 };

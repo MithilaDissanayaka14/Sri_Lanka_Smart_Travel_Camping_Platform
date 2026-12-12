@@ -12,8 +12,18 @@ import { AiModule } from '@/integrations/ai/ai.module';
 import { CloudinaryModule } from '@/integrations/cloudinary/cloudinary.module';
 import { MapsModule } from '@/integrations/maps/maps.module';
 import { WeatherModule } from '@/integrations/weather/weather.module';
+import { AdminModule } from '@/modules/admin/admin.module';
 import { AuthModule } from '@/modules/auth/auth.module';
+import { CampingModule } from '@/modules/camping/camping.module';
+import { CategoriesModule } from '@/modules/categories/categories.module';
+import { ContentModule } from '@/modules/content/content.module';
+import { DestinationsModule } from '@/modules/destinations/destinations.module';
 import { HealthModule } from '@/modules/health/health.module';
+import { HomeModule } from '@/modules/home/home.module';
+import { MapModule } from '@/modules/map/map.module';
+import { MediaModule } from '@/modules/media/media.module';
+import { SearchModule } from '@/modules/search/search.module';
+import { TravelIntelligenceModule } from '@/modules/travel-intelligence/travel-intelligence.module';
 import { UsersModule } from '@/modules/users/users.module';
 
 @Module({
@@ -32,6 +42,16 @@ import { UsersModule } from '@/modules/users/users.module';
     HealthModule,
     UsersModule,
     AuthModule,
+    AdminModule,
+    MediaModule,
+    CategoriesModule,
+    DestinationsModule,
+    CampingModule,
+    MapModule,
+    SearchModule,
+    ContentModule,
+    TravelIntelligenceModule,
+    HomeModule,
     CloudinaryModule,
     MapsModule,
     WeatherModule,

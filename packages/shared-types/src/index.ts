@@ -12,6 +12,15 @@ export const SUPPORTED_LANGUAGES = {
 
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[keyof typeof SUPPORTED_LANGUAGES];
 
+export type VerificationStatus =
+  'OFFICIALLY_VERIFIED' | 'COMMUNITY_REPORTED' | 'ESTIMATED' | 'OUTDATED' | 'UNVERIFIED';
+
+export type CampingCategoryType = 'FREE' | 'PAID' | 'GOVERNMENT_NATIONAL_PARK' | 'PRIVATE';
+
+export type MapMarkerType = 'destination' | 'camping_site' | 'attraction';
+
+export type SectionAvailabilityStatus = 'available' | 'partial' | 'unavailable';
+
 export interface ApiSuccessResponse<T> {
   success: true;
   data: T;
@@ -67,4 +76,428 @@ export interface HealthCheckStatus {
   checks: {
     database: 'up' | 'down';
   };
+}
+
+export interface PublicMediaSummary {
+  id: string;
+  publicId: string;
+  url: string;
+  thumbnailUrl: string;
+  galleryUrl?: string;
+  heroUrl?: string;
+  mapThumbnailUrl?: string;
+  altText: string;
+  caption?: string | null;
+  format?: string | null;
+  width: number | null;
+  height: number | null;
+}
+
+export interface CategoryItemDto {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  iconKey: string;
+  targetRoute: string;
+  itemCount: number;
+}
+
+export interface DestinationCardDto {
+  id: string;
+  slug: string;
+  name: string;
+  district: string;
+  province: string | null;
+  shortDescription: string;
+  kind: 'DESTINATION' | 'ATTRACTION';
+  categorySlug: string | null;
+  categoryName: string | null;
+  verificationStatus: VerificationStatus;
+  sourceName: string | null;
+  lastVerifiedAt: string | null;
+  visitingGuidance: string | null;
+  primaryImage: PublicMediaSummary | null;
+  detailRoute: string;
+}
+
+export interface CampingSiteCardDto {
+  id: string;
+  slug: string;
+  name: string;
+  area: string;
+  district: string;
+  shortDescription: string;
+  campingCategory: CampingCategoryType;
+  authorityName: string | null;
+  permitRequired: boolean;
+  permitSummary: string | null;
+  priceAmount: number | null;
+  priceCurrency: string | null;
+  priceDisplay: string;
+  facilities: string[];
+  verificationStatus: VerificationStatus;
+  sourceName: string | null;
+  lastVerifiedAt: string | null;
+  primaryImage: PublicMediaSummary | null;
+  detailRoute: string;
+}
+
+export interface MapMarkerDto {
+  id: string;
+  slug: string;
+  type: MapMarkerType;
+  name: string;
+  district: string;
+  shortDescription: string;
+  visitingGuidance: string | null;
+  latitude: number;
+  longitude: number;
+  coordinatePrecision: 'EXACT_PUBLIC' | 'APPROXIMATE';
+  verificationStatus: VerificationStatus;
+  primaryImage: PublicMediaSummary | null;
+  detailRoute: string;
+}
+
+export interface SearchSuggestionDto {
+  id: string;
+  slug: string;
+  type: MapMarkerType;
+  name: string;
+  district: string;
+  verificationStatus: VerificationStatus;
+  detailRoute: string;
+}
+
+export interface ResponsibleTourismTipDto {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  category: string;
+  iconKey: string;
+  targetRoute: string;
+  sourceName: string | null;
+}
+
+export interface TravelIntelligenceModuleDto {
+  id: string;
+  type: 'WEATHER' | 'ROAD_CONDITION' | 'CROWD_LEVEL' | 'NETWORK_COVERAGE' | 'SAFETY_ALERT';
+  title: string;
+  summary: string;
+  status: SectionAvailabilityStatus;
+  statusLabel: string;
+  sourceName: string | null;
+  verificationStatus: VerificationStatus;
+  observedAt: string | null;
+  validUntil: string | null;
+  targetRoute: string;
+}
+
+export interface TravelIntelligenceSummaryDto {
+  status: SectionAvailabilityStatus;
+  lastUpdatedAt: string | null;
+  notice: string;
+  items: TravelIntelligenceModuleDto[];
+}
+
+export interface HomePagePayloadDto {
+  language: SupportedLanguage;
+  categories: CategoryItemDto[];
+  popularDestinations: DestinationCardDto[];
+  featuredCampingSites: CampingSiteCardDto[];
+  mapPreview: {
+    markers: MapMarkerDto[];
+    totalReturned: number;
+    mapboxConfigured: boolean;
+  };
+  responsibleTourismTips: ResponsibleTourismTipDto[];
+  travelIntelligence: TravelIntelligenceSummaryDto;
+  plannerConfig: {
+    defaultDurationDays: number;
+    minDurationDays: number;
+    maxDurationDays: number;
+    currency: string;
+  };
+  generatedAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Admin Dashboard & Governance Contracts
+// ---------------------------------------------------------------------------
+
+export type ModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type OperationalStatus = 'ACTIVE' | 'TEMPORARILY_CLOSED' | 'PERMANENTLY_CLOSED';
+export type VisibilityStatus = 'PUBLIC' | 'RESTRICTED' | 'PROTECTED_SENSITIVE' | 'PRIVATE';
+export type CoordinatePrecision = 'EXACT_PUBLIC' | 'APPROXIMATE';
+export type DestinationKind = 'DESTINATION' | 'ATTRACTION';
+export type SubmissionTargetType = 'DESTINATION' | 'CAMPING_SITE';
+export type ReviewModerationState = 'PENDING' | 'APPROVED' | 'REJECTED' | 'HIDDEN';
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminAuditLogDto {
+  id: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  action: string;
+  entityType: string;
+  entityId: string;
+  summary: string;
+  changesBefore: Record<string, unknown> | null;
+  changesAfter: Record<string, unknown> | null;
+  requestIp: string | null;
+  createdAt: string;
+}
+
+export interface AdminOverviewMetricsDto {
+  totalDestinations: number;
+  approvedDestinations: number;
+  totalCampingSites: number;
+  approvedCampingSites: number;
+  pendingSubmissions: number;
+  pendingModerationRecords: number;
+  pendingReviews: number;
+  totalUsers: number;
+  activeAdmins: number;
+  activeAnnouncements: number;
+}
+
+export interface AdminSubmissionDto {
+  id: string;
+  entityType: SubmissionTargetType;
+  targetEntityId: string | null;
+  titleEn: string;
+  titleSi: string | null;
+  districtEn: string;
+  submitterName: string | null;
+  submitterEmail: string | null;
+  submittedById: string | null;
+  proposedPayload: Record<string, unknown>;
+  evidenceUrl: string | null;
+  submitterNotes: string | null;
+  status: ModerationStatus;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  decisionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminOverviewDto {
+  metrics: AdminOverviewMetricsDto;
+  recentPendingSubmissions: AdminSubmissionDto[];
+  recentAuditLogs: AdminAuditLogDto[];
+  generatedAt: string;
+}
+
+export interface AdminDestinationDto {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameSi: string;
+  districtEn: string;
+  districtSi: string;
+  provinceEn: string | null;
+  shortDescEn: string;
+  shortDescSi: string;
+  kind: DestinationKind;
+  categoryId: string | null;
+  categoryName: string | null;
+  latitude: number;
+  longitude: number;
+  coordinatePrecision: CoordinatePrecision;
+  visitingGuidanceEn: string | null;
+  visitingGuidanceSi: string | null;
+  moderationStatus: ModerationStatus;
+  operationalStatus: OperationalStatus;
+  visibility: VisibilityStatus;
+  verificationStatus: VerificationStatus;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  dateChecked: string | null;
+  lastVerifiedAt: string | null;
+  provenanceNotes: string | null;
+  isFeatured: boolean;
+  featuredOrder: number;
+  isMapFeatured: boolean;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  mediaCount: number;
+  hasPrimaryMedia: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminCampingSiteDto {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameSi: string;
+  areaEn: string;
+  areaSi: string;
+  districtEn: string;
+  districtSi: string;
+  shortDescEn: string;
+  shortDescSi: string;
+  campingCategory: CampingCategoryType;
+  authorityName: string | null;
+  permitRequired: boolean;
+  permitSummaryEn: string | null;
+  permitSummarySi: string | null;
+  priceAmount: number | null;
+  priceCurrency: string | null;
+  priceNoteEn: string | null;
+  priceNoteSi: string | null;
+  facilities: string[];
+  latitude: number | null;
+  longitude: number | null;
+  suppressExactCoords: boolean;
+  coordinatePrecision: CoordinatePrecision;
+  moderationStatus: ModerationStatus;
+  operationalStatus: OperationalStatus;
+  visibility: VisibilityStatus;
+  verificationStatus: VerificationStatus;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  dateChecked: string | null;
+  lastVerifiedAt: string | null;
+  provenanceNotes: string | null;
+  isFeatured: boolean;
+  featuredOrder: number;
+  isMapFeatured: boolean;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  mediaCount: number;
+  hasPrimaryMedia: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminCategoryDto {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameSi: string;
+  descriptionEn: string;
+  descriptionSi: string;
+  iconKey: string;
+  targetRoute: string;
+  displayOrder: number;
+  isActive: boolean;
+  destinationCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminResponsibleTipDto {
+  id: string;
+  slug: string;
+  titleEn: string;
+  titleSi: string;
+  summaryEn: string;
+  summarySi: string;
+  category: string;
+  iconKey: string;
+  targetRoute: string;
+  displayOrder: number;
+  isActive: boolean;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminReviewItemDto {
+  id: string;
+  targetType: SubmissionTargetType;
+  targetId: string;
+  targetName: string;
+  authorName: string;
+  rating: number | null;
+  comment: string;
+  flagReason: string | null;
+  isReport: boolean;
+  moderationState: ReviewModerationState;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  decisionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminAnnouncementDto {
+  id: string;
+  titleEn: string;
+  titleSi: string;
+  bodyEn: string;
+  bodySi: string;
+  severity: 'INFO' | 'ADVISORY' | 'WARNING';
+  isActive: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminUserDto extends UserSummary {
+  updatedAt: string;
+  activeSessionCount?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Cloudinary Media Management Contracts
+// ---------------------------------------------------------------------------
+
+export type MediaEntityKind = 'DESTINATION' | 'CAMPING_SITE';
+
+export interface SignedCloudinaryUploadDto {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  signature: string;
+  folder: string;
+  resourceType: 'image' | 'video';
+  allowedFormats: string;
+  maxFileBytes: number;
+  uploadUrl: string;
+  publicId?: string;
+  entityId: string;
+  entitySlug: string;
+  entityType: MediaEntityKind;
+}
+
+export interface AdminMediaAssetDto {
+  id: string;
+  entityType: MediaEntityKind | 'RESPONSIBLE_TIP';
+  entityId: string;
+  publicId: string;
+  secureUrl: string;
+  cardUrl: string;
+  thumbnailUrl: string;
+  galleryUrl: string;
+  format: string | null;
+  width: number | null;
+  height: number | null;
+  bytes: number | null;
+  altTextEn: string;
+  altTextSi: string | null;
+  captionEn: string | null;
+  captionSi: string | null;
+  isPrimary: boolean;
+  sortOrder: number;
+  moderationStatus: ModerationStatus;
+  uploadedById: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
