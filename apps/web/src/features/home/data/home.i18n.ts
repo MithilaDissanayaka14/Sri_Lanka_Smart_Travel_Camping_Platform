@@ -18,6 +18,9 @@ export interface HomeCopy {
     notifications: string;
     login: string;
     register: string;
+    myAccount: string;
+    adminDashboard: string;
+    logout: string;
     menuOpen: string;
     menuClose: string;
   };
@@ -168,6 +171,9 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       notifications: 'Notifications',
       login: 'Login',
       register: 'Register',
+      myAccount: 'My Account',
+      adminDashboard: 'Admin Dashboard',
+      logout: 'Log Out',
       menuOpen: 'Open navigation menu',
       menuClose: 'Close navigation menu',
     },
@@ -331,6 +337,9 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       notifications: 'දැනුම්දීම්',
       login: 'පිවිසෙන්න',
       register: 'ලියාපදිංචි වන්න',
+      myAccount: 'මගේ ගිණුම',
+      adminDashboard: 'පරිපාලක පුවරුව',
+      logout: 'පිටවන්න',
       menuOpen: 'මෙනුව විවෘත කරන්න',
       menuClose: 'මෙනුව වසන්න',
     },
