@@ -17,6 +17,69 @@ enum Language {
   SI
 }
 
+enum ModerationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OperationalStatus {
+  ACTIVE
+  TEMPORARILY_CLOSED
+  PERMANENTLY_CLOSED
+}
+
+enum VisibilityStatus {
+  PUBLIC
+  RESTRICTED
+  PROTECTED_SENSITIVE
+  PRIVATE
+}
+
+enum VerificationStatus {
+  OFFICIALLY_VERIFIED
+  COMMUNITY_REPORTED
+  ESTIMATED
+  OUTDATED
+  UNVERIFIED
+}
+
+enum CoordinatePrecision {
+  EXACT_PUBLIC
+  APPROXIMATE
+}
+
+enum DestinationKind {
+  DESTINATION
+  ATTRACTION
+}
+
+enum CampingCategory {
+  FREE
+  PAID
+  GOVERNMENT_NATIONAL_PARK
+  PRIVATE
+}
+
+enum MediaEntityType {
+  DESTINATION
+  CAMPING_SITE
+  RESPONSIBLE_TIP
+}
+
+enum MediaResourceKind {
+  IMAGE
+  VIDEO
+}
+
+enum IntelligenceType {
+  WEATHER
+  ROAD_CONDITION
+  CROWD_LEVEL
+  NETWORK_COVERAGE
+  SAFETY_ALERT
+}
+
 model User {
   id                String         @id @default(uuid()) @db.Uuid
   email             String         @unique @db.VarChar(255)
@@ -28,6 +91,7 @@ model User {
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
   refreshTokens     RefreshToken[]
+  uploadedMedia     MediaAsset[]
 
   @@map("users")
 }
@@ -49,3 +113,191 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+model Category {
+  id            String        @id @default(uuid()) @db.Uuid
+  slug          String        @unique @db.VarChar(80)
+  nameEn        String        @map("name_en") @db.VarChar(120)
+  nameSi        String        @map("name_si") @db.VarChar(120)
+  descriptionEn String        @map("description_en") @db.VarChar(280)
+  descriptionSi String        @map("description_si") @db.VarChar(280)
+  iconKey       String        @map("icon_key") @db.VarChar(50)
+  targetRoute   String        @map("target_route") @db.VarChar(160)
+  displayOrder  Int           @default(0) @map("display_order")
+  isActive      Boolean       @default(true) @map("is_active")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  destinations  Destination[]
+
+  @@index([isActive, displayOrder])
+  @@map("categories")
+}
+
+model Destination {
+  id                  String                               @id @default(uuid()) @db.Uuid
+  slug                String                               @unique @db.VarChar(120)
+  nameEn              String                               @map("name_en") @db.VarChar(160)
+  nameSi              String                               @map("name_si") @db.VarChar(160)
+  districtEn          String                               @map("district_en") @db.VarChar(100)
+  districtSi          String                               @map("district_si") @db.VarChar(100)
+  provinceEn          String?                              @map("province_en") @db.VarChar(100)
+  shortDescEn         String                               @map("short_desc_en") @db.VarChar(360)
+  shortDescSi         String                               @map("short_desc_si") @db.VarChar(360)
+  kind                DestinationKind                      @default(DESTINATION)
+  categoryId          String?                              @map("category_id") @db.Uuid
+  latitude            Float
+  longitude           Float
+  location            Unsupported("geography(Point, 4326)")?
+  coordinatePrecision CoordinatePrecision                  @default(EXACT_PUBLIC) @map("coordinate_precision")
+  visitingGuidanceEn  String?                              @map("visiting_guidance_en") @db.VarChar(280)
+  visitingGuidanceSi  String?                              @map("visiting_guidance_si") @db.VarChar(280)
+  moderationStatus    ModerationStatus                     @default(PENDING) @map("moderation_status")
+  operationalStatus   OperationalStatus                    @default(ACTIVE) @map("operational_status")
+  visibility          VisibilityStatus                     @default(PUBLIC)
+  verificationStatus  VerificationStatus                   @default(UNVERIFIED) @map("verification_status")
+  sourceName          String?                              @map("source_name") @db.VarChar(180)
+  sourceUrl           String?                              @map("source_url") @db.VarChar(500)
+  dateChecked         DateTime?                            @map("date_checked") @db.Timestamptz(6)
+  lastVerifiedAt      DateTime?                            @map("last_verified_at") @db.Timestamptz(6)
+  provenanceNotes     String?                              @map("provenance_notes") @db.VarChar(600)
+  isFeatured          Boolean                              @default(false) @map("is_featured")
+  featuredOrder       Int                                  @default(0) @map("featured_order")
+  isMapFeatured       Boolean                              @default(false) @map("is_map_featured")
+  createdAt           DateTime                             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  media    MediaAsset[]
+
+  @@index([moderationStatus, operationalStatus, visibility, isFeatured, featuredOrder], map: "destinations_public_featured_idx")
+  @@index([moderationStatus, operationalStatus, visibility, isMapFeatured], map: "destinations_public_map_idx")
+  @@index([categoryId])
+  @@index([nameEn])
+  @@map("destinations")
+}
+
+model CampingSite {
+  id                  String                               @id @default(uuid()) @db.Uuid
+  slug                String                               @unique @db.VarChar(120)
+  nameEn              String                               @map("name_en") @db.VarChar(160)
+  nameSi              String                               @map("name_si") @db.VarChar(160)
+  areaEn              String                               @map("area_en") @db.VarChar(120)
+  areaSi              String                               @map("area_si") @db.VarChar(120)
+  districtEn          String                               @map("district_en") @db.VarChar(100)
+  districtSi          String                               @map("district_si") @db.VarChar(100)
+  shortDescEn         String                               @map("short_desc_en") @db.VarChar(360)
+  shortDescSi         String                               @map("short_desc_si") @db.VarChar(360)
+  campingCategory     CampingCategory                      @map("camping_category")
+  authorityName       String?                              @map("authority_name") @db.VarChar(180)
+  permitRequired      Boolean                              @default(true) @map("permit_required")
+  permitSummaryEn     String?                              @map("permit_summary_en") @db.VarChar(280)
+  permitSummarySi     String?                              @map("permit_summary_si") @db.VarChar(280)
+  priceAmount         Decimal?                             @map("price_amount") @db.Decimal(10, 2)
+  priceCurrency       String?                              @map("price_currency") @db.VarChar(10)
+  priceNoteEn         String?                              @map("price_note_en") @db.VarChar(200)
+  priceNoteSi         String?                              @map("price_note_si") @db.VarChar(200)
+  facilities          String[]                             @default([])
+  latitude            Float?
+  longitude           Float?
+  location            Unsupported("geography(Point, 4326)")?
+  suppressExactCoords Boolean                              @default(false) @map("suppress_exact_coords")
+  coordinatePrecision CoordinatePrecision                  @default(APPROXIMATE) @map("coordinate_precision")
+  moderationStatus    ModerationStatus                     @default(PENDING) @map("moderation_status")
+  operationalStatus   OperationalStatus                    @default(ACTIVE) @map("operational_status")
+  visibility          VisibilityStatus                     @default(PUBLIC)
+  verificationStatus  VerificationStatus                   @default(UNVERIFIED) @map("verification_status")
+  sourceName          String?                              @map("source_name") @db.VarChar(180)
+  sourceUrl           String?                              @map("source_url") @db.VarChar(500)
+  dateChecked         DateTime?                            @map("date_checked") @db.Timestamptz(6)
+  lastVerifiedAt      DateTime?                            @map("last_verified_at") @db.Timestamptz(6)
+  provenanceNotes     String?                              @map("provenance_notes") @db.VarChar(600)
+  isFeatured          Boolean                              @default(false) @map("is_featured")
+  featuredOrder       Int                                  @default(0) @map("featured_order")
+  isMapFeatured       Boolean                              @default(false) @map("is_map_featured")
+  createdAt           DateTime                             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  media MediaAsset[]
+
+  @@index([moderationStatus, operationalStatus, visibility, isFeatured, featuredOrder], map: "camping_sites_public_featured_idx")
+  @@index([campingCategory])
+  @@index([nameEn])
+  @@map("camping_sites")
+}
+
+model MediaAsset {
+  id               String            @id @default(uuid()) @db.Uuid
+  entityType       MediaEntityType   @map("entity_type")
+  entityId         String            @map("entity_id") @db.Uuid
+  destinationId    String?           @map("destination_id") @db.Uuid
+  campingSiteId    String?           @map("camping_site_id") @db.Uuid
+  provider         String            @default("CLOUDINARY") @db.VarChar(40)
+  publicId         String            @map("public_id") @db.VarChar(255)
+  secureUrl        String            @map("secure_url") @db.VarChar(600)
+  resourceType     MediaResourceKind @default(IMAGE) @map("resource_type")
+  format           String?           @db.VarChar(20)
+  width            Int?
+  height           Int?
+  bytes            Int?
+  altTextEn        String            @map("alt_text_en") @db.VarChar(240)
+  altTextSi        String?           @map("alt_text_si") @db.VarChar(240)
+  isPrimary        Boolean           @default(false) @map("is_primary")
+  sortOrder        Int               @default(0) @map("sort_order")
+  moderationStatus ModerationStatus  @default(APPROVED) @map("moderation_status")
+  uploadedById     String?           @map("uploaded_by_id") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  destination Destination? @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  campingSite CampingSite? @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  uploadedBy  User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@unique([provider, publicId])
+  @@index([entityType, entityId, isPrimary, moderationStatus])
+  @@index([destinationId])
+  @@index([campingSiteId])
+  @@map("media_assets")
+}
+
+model ResponsibleTourismTip {
+  id           String    @id @default(uuid()) @db.Uuid
+  slug         String    @unique @db.VarChar(80)
+  titleEn      String    @map("title_en") @db.VarChar(120)
+  titleSi      String    @map("title_si") @db.VarChar(120)
+  summaryEn    String    @map("summary_en") @db.VarChar(320)
+  summarySi    String    @map("summary_si") @db.VarChar(320)
+  category     String    @db.VarChar(60)
+  iconKey      String    @map("icon_key") @db.VarChar(50)
+  targetRoute  String    @map("target_route") @db.VarChar(160)
+  displayOrder Int       @default(0) @map("display_order")
+  isActive     Boolean   @default(true) @map("is_active")
+  sourceName   String?   @map("source_name") @db.VarChar(180)
+  sourceUrl    String?   @map("source_url") @db.VarChar(500)
+  publishedAt  DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([isActive, displayOrder])
+  @@map("responsible_tourism_tips")
+}
+
+model TravelIntelligenceRecord {
+  id                 String             @id @default(uuid()) @db.Uuid
+  type               IntelligenceType
+  titleEn            String             @map("title_en") @db.VarChar(140)
+  titleSi            String             @map("title_si") @db.VarChar(140)
+  summaryEn          String             @map("summary_en") @db.VarChar(320)
+  summarySi          String             @map("summary_si") @db.VarChar(320)
+  geographicScope    String             @map("geographic_scope") @db.VarChar(120)
+  sourceName         String?            @map("source_name") @db.VarChar(180)
+  sourceUrl          String?            @map("source_url") @db.VarChar(500)
+  verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  observedAt         DateTime?          @map("observed_at") @db.Timestamptz(6)
+  validUntil         DateTime?          @map("valid_until") @db.Timestamptz(6)
+  targetRoute        String             @map("target_route") @db.VarChar(160)
+  isActive           Boolean            @default(true) @map("is_active")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([isActive, type, validUntil])
+  @@map("travel_intelligence_records")
+}

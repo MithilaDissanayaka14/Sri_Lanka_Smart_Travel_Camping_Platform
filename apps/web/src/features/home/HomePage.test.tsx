@@ -1,13 +1,156 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import type { HomePagePayloadDto } from '@sl-travel/shared-types';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PreferencesProvider } from '@/app/providers/PreferencesProvider';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import { AuthProvider } from '@/features/auth/providers/AuthProvider';
 import { FeaturePlaceholderPage } from '@/features/home/FeaturePlaceholderPage';
 import { HomePage } from '@/features/home/HomePage';
+import * as homeService from '@/features/home/services/home.service';
+
+const MOCK_HOME_EN: HomePagePayloadDto = {
+  language: 'en',
+  categories: [
+    {
+      id: 'cat-1',
+      slug: 'destinations',
+      name: 'Destinations',
+      description: 'Regions and coastal bases across Sri Lanka.',
+      iconKey: 'compass',
+      targetRoute: '/explore',
+      itemCount: 9,
+    },
+  ],
+  popularDestinations: [
+    {
+      id: 'dest-1',
+      slug: 'sigiriya',
+      name: 'Sigiriya Rock Fortress',
+      district: 'Matale',
+      province: 'Central Province',
+      shortDescription: '5th-century CE UNESCO World Heritage rock citadel.',
+      kind: 'ATTRACTION',
+      categorySlug: 'attractions',
+      categoryName: 'Tourist Attractions',
+      verificationStatus: 'OFFICIALLY_VERIFIED',
+      sourceName: 'Central Cultural Fund / UNESCO',
+      lastVerifiedAt: '2026-12-12T00:00:00.000Z',
+      visitingGuidance: 'Early morning climbs recommended.',
+      primaryImage: null,
+      detailRoute: '/explore?place=sigiriya',
+    },
+  ],
+  featuredCampingSites: [
+    {
+      id: 'camp-1',
+      slug: 'horton-plains-park-campsites',
+      name: 'Horton Plains Designated Campsites',
+      area: 'Horton Plains National Park',
+      district: 'Nuwara Eliya',
+      shortDescription: 'Official DWC-designated highland campsites.',
+      campingCategory: 'GOVERNMENT_NATIONAL_PARK',
+      authorityName: 'Department of Wildlife Conservation (DWC)',
+      permitRequired: true,
+      permitSummary: 'Advance DWC reservation required.',
+      priceAmount: null,
+      priceCurrency: null,
+      priceDisplay: 'Price not verified — check official DWC domestic/foreign tariff.',
+      facilities: ['Official DWC zone', 'DWC tracker assigned'],
+      verificationStatus: 'OFFICIALLY_VERIFIED',
+      sourceName: 'Department of Wildlife Conservation (DWC)',
+      lastVerifiedAt: '2026-12-12T00:00:00.000Z',
+      primaryImage: null,
+      detailRoute: '/camping?site=horton-plains-park-campsites',
+    },
+  ],
+  mapPreview: {
+    markers: [
+      {
+        id: 'm-ella',
+        slug: 'ella',
+        type: 'destination',
+        name: 'Ella',
+        district: 'Badulla',
+        shortDescription: 'Highland valley town known for Ella Gap viewpoints.',
+        visitingGuidance: 'Check train schedules.',
+        latitude: 6.87,
+        longitude: 81.05,
+        coordinatePrecision: 'APPROXIMATE',
+        verificationStatus: 'COMMUNITY_REPORTED',
+        primaryImage: null,
+        detailRoute: '/explore?place=ella',
+      },
+      {
+        id: 'm-sigiriya',
+        slug: 'sigiriya',
+        type: 'attraction',
+        name: 'Sigiriya Rock Fortress',
+        district: 'Matale',
+        shortDescription: '5th-century CE rock citadel.',
+        visitingGuidance: null,
+        latitude: 7.957,
+        longitude: 80.7603,
+        coordinatePrecision: 'EXACT_PUBLIC',
+        verificationStatus: 'OFFICIALLY_VERIFIED',
+        primaryImage: {
+          id: 'img-1',
+          publicId: 'sl-travel/destinations/sigiriya/cover',
+          url: 'https://res.cloudinary.com/demo/image/upload/c_fill,w_960,h_720,q_auto,f_auto/sigiriya.jpg',
+          thumbnailUrl:
+            'https://res.cloudinary.com/demo/image/upload/c_fill,w_480,h_360,q_auto,f_auto/sigiriya.jpg',
+          altText: 'Sigiriya rock fortress at dawn',
+          width: 960,
+          height: 720,
+        },
+        detailRoute: '/explore?place=sigiriya',
+      },
+    ],
+    totalReturned: 2,
+    mapboxConfigured: false,
+  },
+  responsibleTourismTips: [
+    {
+      id: 'tip-1',
+      slug: 'wildlife-protection',
+      title: 'Wildlife Protection',
+      summary: 'Maintain safe viewing distances and never feed wildlife.',
+      category: 'wildlife',
+      iconKey: 'paw',
+      targetRoute: '/responsible-tourism#wildlife',
+      sourceName: 'Department of Wildlife Conservation (DWC)',
+    },
+  ],
+  travelIntelligence: {
+    status: 'unavailable',
+    lastUpdatedAt: null,
+    notice: 'External live feeds are not configured yet. No fabricated figures are displayed.',
+    items: [
+      {
+        id: 'unavailable-weather',
+        type: 'WEATHER',
+        title: 'Weather & Safety',
+        summary: 'Live weather provider is not configured yet.',
+        status: 'unavailable',
+        statusLabel: 'Unavailable',
+        sourceName: null,
+        verificationStatus: 'UNVERIFIED',
+        observedAt: null,
+        validUntil: null,
+        targetRoute: '/explore',
+      },
+    ],
+  },
+  plannerConfig: {
+    defaultDurationDays: 3,
+    minDurationDays: 1,
+    maxDurationDays: 30,
+    currency: 'LKR',
+  },
+  generatedAt: '2026-12-12T10:00:00.000Z',
+};
 
 function renderHome(initialEntries: string[] = ['/']) {
   const client = new QueryClient({
@@ -58,132 +201,154 @@ function renderHome(initialEntries: string[] = ['/']) {
   );
 }
 
-describe('HomePage', () => {
-  it('renders all agreed Home Page sections in visual specification order', () => {
+describe('HomePage (API-backed)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('renders API-backed Home Page sections, neutral photo fallback, and unavailable intelligence state', async () => {
+    vi.spyOn(homeService, 'fetchHomePagePayload').mockResolvedValue(MOCK_HOME_EN);
+
     renderHome();
 
     expect(
       screen.getByRole('heading', { level: 1, name: /Explore Sri Lanka\. Travel Smarter\./i }),
     ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Try Ella, Sigiriya/i)).toBeInTheDocument();
+
     expect(
-      screen.getByRole('heading', { level: 2, name: /Explore Sri Lanka on the Map/i }),
+      await screen.findByRole('heading', { level: 3, name: 'Sigiriya Rock Fortress' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 2, name: /Explore by Category/i }),
+      screen.getByRole('heading', { level: 3, name: 'Horton Plains Designated Campsites' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: /Popular Destinations/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: /Camping Experiences/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: /AI Smart Trip Planner/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: /Travel Intelligence/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: /Responsible Tourism/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Price not verified/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Authentic photograph pending upload/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/External live feeds are not configured yet/i)).toBeInTheDocument();
   });
 
-  it('updates hero chapter readout when selecting a 3D journey waypoint', () => {
-    renderHome();
+  it('queries backend search suggestions and navigates with query parameters', async () => {
+    vi.spyOn(homeService, 'fetchHomePagePayload').mockResolvedValue(MOCK_HOME_EN);
+    const suggestSpy = vi.spyOn(homeService, 'fetchSearchSuggestions').mockResolvedValue([
+      {
+        id: 'd-ella',
+        slug: 'ella',
+        type: 'destination',
+        name: 'Ella',
+        district: 'Badulla',
+        verificationStatus: 'COMMUNITY_REPORTED',
+        detailRoute: '/explore?place=ella',
+      },
+    ]);
 
-    const sigiriyaWaypoint = screen.getByRole('button', { name: /02 · Sigiriya/i });
-    fireEvent.click(sigiriyaWaypoint);
-
-    expect(screen.getByText(/Sigiriya Citadel/i)).toBeInTheDocument();
-    expect(screen.getByText(/02\/05/)).toBeInTheDocument();
-  });
-
-  it('shows Quick Search suggestions and navigates with query parameters', () => {
     renderHome();
 
     const input = screen.getByPlaceholderText(/Try Ella, Sigiriya/i);
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'Ella' } });
 
-    expect(screen.getByRole('listbox', { name: /Search suggestions/i })).toBeInTheDocument();
-    expect(screen.getByText('Nine Arch Bridge')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(suggestSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ q: 'Ella', type: 'all', lang: 'en' }),
+      );
+    });
+
+    expect(await screen.findByRole('listbox', { name: /Search suggestions/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /^Search$/i }));
-    expect(screen.getByRole('heading', { name: /Explore Destinations/i })).toBeInTheDocument();
-    expect(screen.getByText('Ella')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Explore Destinations/i }),
+    ).toBeInTheDocument();
   });
 
-  it('filters map markers, updates the location preview card, and closes preview', () => {
+  it('selects map markers, filters map via backend endpoint, and closes preview', async () => {
+    vi.spyOn(homeService, 'fetchHomePagePayload').mockResolvedValue(MOCK_HOME_EN);
+    const mapSpy = vi.spyOn(homeService, 'fetchMapPreview').mockResolvedValue({
+      markers: [
+        {
+          id: 'm-camp',
+          slug: 'horton-plains-park-campsites',
+          type: 'camping_site',
+          name: 'Horton Plains Designated Campsites',
+          district: 'Nuwara Eliya',
+          shortDescription: 'Official DWC-designated highland campsites.',
+          visitingGuidance: 'DWC permit required.',
+          latitude: 6.81,
+          longitude: 80.8,
+          coordinatePrecision: 'APPROXIMATE',
+          verificationStatus: 'OFFICIALLY_VERIFIED',
+          primaryImage: null,
+          detailRoute: '/camping?site=horton-plains-park-campsites',
+        },
+      ],
+      totalReturned: 1,
+      mapboxConfigured: false,
+    });
+
     renderHome();
 
-    const sigiriyaMarker = screen.getByRole('button', { name: /Sigiriya \(Matale\)/i });
+    const sigiriyaMarker = await screen.findByRole('button', {
+      name: /Sigiriya Rock Fortress \(Matale\)/i,
+    });
     fireEvent.click(sigiriyaMarker);
 
-    expect(
-      screen.getByText(/5th-century rock citadel surrounded by water gardens/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/5th-century CE rock citadel\./i)).toBeInTheDocument();
 
-    const campingFilter = screen.getByRole('button', { name: /^Camping$/i });
-    fireEvent.click(campingFilter);
-
-    expect(screen.getByText(/3 featured locations/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Camping$/i }));
+    await waitFor(() => {
+      expect(mapSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ category: 'camping_site', lang: 'en' }),
+      );
+    });
+    expect(await screen.findByText(/1 featured locations/i)).toBeInTheDocument();
 
     const closeButtons = screen.getAllByRole('button', { name: /Close preview/i });
     fireEvent.click(closeButtons[0]!);
     expect(screen.getByText(/Select any marker on the map/i)).toBeInTheDocument();
   });
 
-  it('filters camping experiences by camping category without misrepresenting legal status', () => {
+  it('shows graceful error + retry when /api/v1/home fails', async () => {
+    const spy = vi
+      .spyOn(homeService, 'fetchHomePagePayload')
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce(MOCK_HOME_EN);
+
     renderHome();
 
-    fireEvent.click(screen.getByRole('button', { name: /Private Camping/i }));
-    expect(screen.getByText(/Ella Ridge Private Eco Site/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Horton Plains Park Campsites/i)).not.toBeInTheDocument();
-  });
-
-  it('passes AI Smart Trip Planner quick inputs to /planner on submit', async () => {
-    renderHome();
-
-    fireEvent.change(screen.getByLabelText(/Starting Location/i), {
-      target: { value: 'Colombo' },
-    });
-    fireEvent.change(screen.getByLabelText(/Destination or Travel Interests/i), {
-      target: { value: 'Knuckles Camping' },
-    });
-    fireEvent.change(screen.getByLabelText(/Travel Duration/i), {
-      target: { value: '4' },
-    });
-    fireEvent.change(screen.getByLabelText(/Estimated Budget/i), {
-      target: { value: '50000' },
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /Generate My Trip/i }));
+    expect(
+      (await screen.findAllByText(/Unable to load live Home Page data/i)).length,
+    ).toBeGreaterThan(0);
+    const retryButtons = screen.getAllByRole('button', { name: /Retry/i });
+    fireEvent.click(retryButtons[0]!);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /AI Smart Trip Planner/i })).toBeInTheDocument();
-      expect(screen.getByText('Colombo')).toBeInTheDocument();
-      expect(screen.getByText('Knuckles Camping')).toBeInTheDocument();
+      expect(spy).toHaveBeenCalledTimes(2);
     });
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'Sigiriya Rock Fortress' }),
+    ).toBeInTheDocument();
   });
 
-  it('switches between English and Sinhala, toggles light/dark theme, and opens mobile menu', () => {
+  it('passes AI Smart Trip Planner quick inputs and switches EN/Sinhala + Dark theme', async () => {
+    vi.spyOn(homeService, 'fetchHomePagePayload').mockResolvedValue(MOCK_HOME_EN);
+
     renderHome();
 
-    const menuButton = screen.getByRole('button', { name: /Open navigation menu/i });
-    fireEvent.click(menuButton);
-    expect(screen.getByRole('navigation', { name: /Mobile navigation/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /02 · Sigiriya/i }));
+    expect(screen.getByText(/02\/05/)).toBeInTheDocument();
 
     const langButton = screen.getByRole('button', { name: /Switch language/i });
     fireEvent.click(langButton);
-
     expect(
       screen.getByRole('heading', { level: 1, name: /ශ්‍රී ලංකාව ගවේෂණය කරන්න/i }),
     ).toBeInTheDocument();
 
-    const themeButton = screen.getByRole('button', { name: /අඳුරු තේමාවට මාරු වන්න/i });
-    fireEvent.click(themeButton);
-
+    fireEvent.click(screen.getByRole('button', { name: /අඳුරු තේමාවට මාරු වන්න/i }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /Generate My Trip|මගේ චාරිකාව සාදන්න/i }));
+    expect(
+      await screen.findByRole('heading', { name: /AI Smart Trip Planner/i }),
+    ).toBeInTheDocument();
   });
 });

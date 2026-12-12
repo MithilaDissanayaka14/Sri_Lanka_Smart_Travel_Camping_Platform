@@ -1,24 +1,21 @@
-import { type FormEvent, useMemo, useState } from 'react';
-import { LocateFixed, MapPin, Search, Tent, Compass, Landmark, Wrench } from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
+import {
+  Compass,
+  Landmark,
+  Loader2,
+  LocateFixed,
+  MapPin,
+  Search,
+  Tent,
+  Wrench,
+} from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/Button';
-import {
-  FEATURED_CAMPSITES,
-  FEATURED_DESTINATIONS,
-  FEATURED_MAP_MARKERS,
-} from '@/features/home/data/home.data';
 import { HOME_COPY } from '@/features/home/data/home.i18n';
+import { useSearchSuggestions } from '@/features/home/hooks/useHomeData';
 import type { SearchCategory } from '@/features/home/types/home.types';
 import { useLanguage } from '@/hooks/useLanguage';
 import { cn } from '@/utils/cn';
-
-interface SearchSuggestion {
-  id: string;
-  label: string;
-  subtitle: string;
-  category: Exclude<SearchCategory, 'all'>;
-  to: string;
-}
 
 export function QuickSearchSection() {
   const { language } = useLanguage();
@@ -26,64 +23,20 @@ export function QuickSearchSection() {
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [category, setCategory] = useState<SearchCategory>('all');
   const [focused, setFocused] = useState(false);
   const [locationState, setLocationState] = useState<'idle' | 'ready' | 'unavailable'>('idle');
 
-  const searchableItems = useMemo<SearchSuggestion[]>(() => {
-    const markerItems: SearchSuggestion[] = FEATURED_MAP_MARKERS.map((m) => ({
-      id: `marker-${m.id}`,
-      label: m.name[language],
-      subtitle: m.district[language],
-      category: m.category,
-      to:
-        m.category === 'camping'
-          ? `/camping?site=${m.slug}`
-          : `/explore?place=${m.slug}&category=${m.category}`,
-    }));
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim());
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
-    const destItems: SearchSuggestion[] = FEATURED_DESTINATIONS.map((d) => ({
-      id: `dest-${d.id}`,
-      label: d.name[language],
-      subtitle: d.district[language],
-      category: 'destination',
-      to: d.to,
-    }));
-
-    const campItems: SearchSuggestion[] = FEATURED_CAMPSITES.map((c) => ({
-      id: `camp-${c.id}`,
-      label: c.name[language],
-      subtitle: c.areaAndDistrict[language],
-      category: 'camping',
-      to: c.to,
-    }));
-
-    const seen = new Set<string>();
-    return [...markerItems, ...destItems, ...campItems].filter((item) => {
-      const key = item.label.toLowerCase();
-      if (seen.has(key)) {
-        return false;
-      }
-      seen.add(key);
-      return true;
-    });
-  }, [language]);
-
-  const suggestions = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
-    if (!trimmed) {
-      return [];
-    }
-    return searchableItems
-      .filter((item) => {
-        const matchesCategory = category === 'all' || item.category === category;
-        const matchesQuery =
-          item.label.toLowerCase().includes(trimmed) ||
-          item.subtitle.toLowerCase().includes(trimmed);
-        return matchesCategory && matchesQuery;
-      })
-      .slice(0, 6);
-  }, [category, query, searchableItems]);
+  const apiType = category === 'service' ? 'all' : category;
+  const suggestionsQuery = useSearchSuggestions(debouncedQuery, apiType);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -99,7 +52,7 @@ export function QuickSearchSection() {
     }
 
     const baseRoute =
-      category === 'camping' ? '/camping' : category === 'service' ? '/map' : '/explore';
+      category === 'camping_site' ? '/camping' : category === 'service' ? '/map' : '/explore';
     const qs = params.toString();
     navigate(qs ? `${baseRoute}?${qs}` : baseRoute);
   };
@@ -119,23 +72,24 @@ export function QuickSearchSection() {
   const categories: Array<{ id: SearchCategory; label: string }> = [
     { id: 'all', label: copy.quickSearch.categories.all },
     { id: 'destination', label: copy.quickSearch.categories.destination },
-    { id: 'camping', label: copy.quickSearch.categories.camping },
+    { id: 'camping_site', label: copy.quickSearch.categories.camping },
     { id: 'attraction', label: copy.quickSearch.categories.attraction },
     { id: 'service', label: copy.quickSearch.categories.service },
   ];
 
-  const categoryIcon = (cat: Exclude<SearchCategory, 'all'>) => {
+  const categoryIcon = (cat: 'destination' | 'camping_site' | 'attraction') => {
     switch (cat) {
-      case 'camping':
+      case 'camping_site':
         return <Tent className="h-4 w-4 text-nature" aria-hidden="true" />;
       case 'attraction':
         return <Landmark className="h-4 w-4 text-gold-deep dark:text-gold" aria-hidden="true" />;
-      case 'service':
-        return <Wrench className="h-4 w-4 text-ink-muted" aria-hidden="true" />;
       default:
         return <Compass className="h-4 w-4 text-nature" aria-hidden="true" />;
     }
   };
+
+  const showDropdown = focused && query.trim().length >= 2;
+  const suggestions = suggestionsQuery.data ?? [];
 
   return (
     <section
@@ -186,7 +140,6 @@ export function QuickSearchSection() {
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => {
-                // Delay close slightly so click on suggestion registers
                 window.setTimeout(() => setFocused(false), 150);
               }}
               onKeyDown={(e) => {
@@ -199,34 +152,43 @@ export function QuickSearchSection() {
               className="w-full rounded-xl border border-border bg-surface-elevated py-3 pr-4 pl-11 text-sm text-ink placeholder:text-ink-muted/75 focus:border-nature focus:bg-surface-card focus:outline-none sm:text-base"
             />
 
-            {focused && query.trim().length > 0 ? (
+            {showDropdown ? (
               <div
                 role="listbox"
                 aria-label="Search suggestions"
                 className="absolute right-0 left-0 z-30 mt-2 overflow-hidden rounded-xl border border-border bg-surface-card shadow-xl"
               >
-                {suggestions.length > 0 ? (
+                {suggestionsQuery.isFetching ? (
+                  <div className="flex items-center gap-2 px-4 py-3 text-xs text-ink-muted">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-nature" aria-hidden="true" />
+                    <span>{copy.quickSearch.loadingSuggestions}</span>
+                  </div>
+                ) : suggestionsQuery.isError ? (
+                  <p className="px-4 py-3 text-xs text-ink-muted">
+                    {copy.quickSearch.suggestionsError}
+                  </p>
+                ) : suggestions.length > 0 ? (
                   <ul className="divide-y divide-border">
                     {suggestions.map((item) => (
-                      <li key={item.id}>
+                      <li key={`${item.type}-${item.id}`}>
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => navigate(item.to)}
+                          onClick={() => navigate(item.detailRoute)}
                           className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-elevated"
                         >
                           <div className="flex items-center gap-3">
-                            {categoryIcon(item.category)}
+                            {categoryIcon(item.type)}
                             <div>
-                              <p className="text-sm font-semibold text-ink">{item.label}</p>
+                              <p className="text-sm font-semibold text-ink">{item.name}</p>
                               <p className="flex items-center gap-1 text-xs text-ink-muted">
                                 <MapPin className="h-3 w-3" aria-hidden="true" />
-                                {item.subtitle}
+                                {item.district}
                               </p>
                             </div>
                           </div>
                           <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-ink-muted capitalize">
-                            {item.category}
+                            {item.type.replace('_', ' ')}
                           </span>
                         </button>
                       </li>
@@ -248,13 +210,17 @@ export function QuickSearchSection() {
               onClick={handleNearMe}
               className="justify-center whitespace-nowrap"
             >
-              <LocateFixed
-                className={cn(
-                  'h-4 w-4',
-                  locationState === 'ready' ? 'text-nature' : 'text-ink-muted',
-                )}
-                aria-hidden="true"
-              />
+              {category === 'service' ? (
+                <Wrench className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+              ) : (
+                <LocateFixed
+                  className={cn(
+                    'h-4 w-4',
+                    locationState === 'ready' ? 'text-nature' : 'text-ink-muted',
+                  )}
+                  aria-hidden="true"
+                />
+              )}
               <span>
                 {locationState === 'ready'
                   ? copy.quickSearch.nearMeActive
