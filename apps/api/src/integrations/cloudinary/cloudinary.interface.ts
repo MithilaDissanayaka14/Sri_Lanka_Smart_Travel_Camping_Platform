@@ -21,6 +21,7 @@ export interface SignedUploadParams {
 }
 
 export interface VerifiedCloudinaryAsset {
+  assetId?: string;
   publicId: string;
   secureUrl: string;
   resourceType: MediaResourceType;

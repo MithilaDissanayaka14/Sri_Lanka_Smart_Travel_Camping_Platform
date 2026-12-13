@@ -7,6 +7,8 @@ import type {
 import { apiClient, unwrapApiResponse } from '@/lib/api-client';
 
 export interface CloudinaryDirectUploadResult {
+  assetId?: string;
+  resourceType?: 'image';
   publicId: string;
   secureUrl: string;
   format: string;
@@ -16,6 +18,8 @@ export interface CloudinaryDirectUploadResult {
 }
 
 export interface AssociateMediaPayload {
+  assetId?: string;
+  resourceType?: 'image';
   entityType: MediaEntityKind;
   entitySlug: string;
   publicId: string;
@@ -96,7 +100,13 @@ export function uploadFileToCloudinaryDirect(
       try {
         const body = JSON.parse(xhr.responseText || '{}') as Record<string, unknown>;
         if (xhr.status >= 200 && xhr.status < 300) {
+          if (!body['public_id'] || !body['secure_url'] || body['resource_type'] !== 'image') {
+            reject(new Error('Cloudinary returned an incomplete image upload response.'));
+            return;
+          }
           resolve({
+            assetId: typeof body['asset_id'] === 'string' ? body['asset_id'] : undefined,
+            resourceType: 'image',
             publicId: String(body['public_id'] ?? ''),
             secureUrl: String(body['secure_url'] ?? ''),
             format: String(body['format'] ?? '').toLowerCase(),

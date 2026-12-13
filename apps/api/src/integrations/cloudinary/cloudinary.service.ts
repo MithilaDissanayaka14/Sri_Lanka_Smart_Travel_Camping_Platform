@@ -177,6 +177,7 @@ export class CloudinaryService implements MediaStorageProvider {
     }
 
     return {
+      assetId: typeof resource['asset_id'] === 'string' ? resource['asset_id'] : undefined,
       publicId: returnedPublicId,
       secureUrl,
       resourceType: 'image',

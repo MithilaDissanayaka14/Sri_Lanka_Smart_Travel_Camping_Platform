@@ -227,6 +227,17 @@ describe('HomePage (API-backed)', () => {
     expect(screen.getByText(/External live feeds are not configured yet/i)).toBeInTheDocument();
   });
 
+  it('renders the associated primary Cloudinary image returned for a destination', async () => {
+    const image = MOCK_HOME_EN.mapPreview.markers[1]!.primaryImage!;
+    vi.spyOn(homeService, 'fetchHomePagePayload').mockResolvedValue({
+      ...MOCK_HOME_EN,
+      popularDestinations: [{ ...MOCK_HOME_EN.popularDestinations[0]!, primaryImage: image }],
+    });
+    renderHome();
+    const photo = await screen.findByRole('img', { name: image.altText });
+    expect(photo).toHaveAttribute('src', image.url);
+  });
+
   it('queries backend search suggestions and navigates with query parameters', async () => {
     vi.spyOn(homeService, 'fetchHomePagePayload').mockResolvedValue(MOCK_HOME_EN);
     const suggestSpy = vi.spyOn(homeService, 'fetchSearchSuggestions').mockResolvedValue([

@@ -67,6 +67,18 @@ export class SignMediaUploadDto {
 }
 
 export class AssociateMediaDto {
+  @ApiPropertyOptional({ description: 'Cloudinary asset_id from the upload response' })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  public assetId?: string;
+
+  @ApiPropertyOptional({ enum: ['image'] })
+  @IsOptional()
+  @IsIn(['image'])
+  public resourceType?: 'image';
+
   @ApiProperty({ enum: [MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE] })
   @IsIn([MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE])
   public entityType!: MediaEntityType;
