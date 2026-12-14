@@ -34,7 +34,7 @@ export function PopularDestinationsSection({
             description={copy.popularDestinations.description}
             action={
               <Link
-                to="/explore"
+                to="/destinations"
                 className="group inline-flex items-center gap-2 rounded-xl border border-border bg-surface-card px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-nature/50 hover:bg-surface-elevated"
               >
                 <span>{copy.popularDestinations.viewAll}</span>

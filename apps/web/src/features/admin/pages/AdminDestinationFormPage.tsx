@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 import { LoadingState } from '@/components/common/LoadingState';
 import { Alert } from '@/components/ui/Alert';
@@ -68,8 +69,12 @@ export function AdminDestinationFormPage() {
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [queuedMedia, setQueuedMedia] = useState<QueuedMediaUploadItem[]>([]);
+  const location = useLocation();
+  const [queuedMedia, setQueuedMedia] = useState<QueuedMediaUploadItem[]>(
+    () => (location.state as { queuedMedia?: QueuedMediaUploadItem[] } | null)?.queuedMedia ?? [],
+  );
 
   const detailQuery = useAdminDestinationDetailQuery(id);
   const categoriesQuery = useAdminCategoriesQuery();
@@ -180,21 +185,31 @@ export function AdminDestinationFormPage() {
         navigate('/admin/destinations');
       } else {
         const created = await mutations.create.mutateAsync(payload);
+        // Retain upload receipts and errors if the edit route remounts after creation.
+        const nextQueue = queuedMedia.map((item) => ({ ...item }));
         if (queuedMedia.length > 0) {
           let hadUploadError = false;
-          for (const item of queuedMedia) {
+          for (const item of nextQueue) {
             try {
               await runSignedUploadForItem(
                 item,
                 { entityType: 'DESTINATION', entitySlug: created.slug },
                 (progress, status) => {
+                  Object.assign(item, { progress, status });
                   setQueuedMedia((prev) =>
                     prev.map((q) => (q.localId === item.localId ? { ...q, progress, status } : q)),
+                  );
+                },
+                (uploadedAsset) => {
+                  item.uploadedAsset = uploadedAsset;
+                  setQueuedMedia((prev) =>
+                    prev.map((q) => (q.localId === item.localId ? { ...q, uploadedAsset } : q)),
                   );
                 },
               );
             } catch (err) {
               hadUploadError = true;
+              Object.assign(item, { status: 'failed', errorMessage: (err as Error).message });
               setQueuedMedia((prev) =>
                 prev.map((q) =>
                   q.localId === item.localId
@@ -204,8 +219,11 @@ export function AdminDestinationFormPage() {
               );
             }
           }
+          void queryClient.invalidateQueries({ queryKey: ['home'] });
           if (hadUploadError) {
-            navigate(`/admin/destinations/${created.id}/edit`);
+            navigate(`/admin/destinations/${created.id}/edit`, {
+              state: { queuedMedia: nextQueue },
+            });
             return;
           }
         }
@@ -528,8 +546,8 @@ export function AdminDestinationFormPage() {
           entityType="DESTINATION"
           entityId={id}
           entitySlug={detailQuery.data?.slug}
-          pendingQueue={isEdit ? undefined : queuedMedia}
-          onPendingQueueChange={isEdit ? undefined : setQueuedMedia}
+          pendingQueue={queuedMedia}
+          onPendingQueueChange={setQueuedMedia}
         />
 
         <div className="flex flex-wrap items-center justify-end gap-3">

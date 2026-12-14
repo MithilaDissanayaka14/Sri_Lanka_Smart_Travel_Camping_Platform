@@ -125,7 +125,56 @@ describe('AdminMediaGallery UI', () => {
     expect(screen.getByText(/1600x1200/i)).toBeInTheDocument();
   });
 
-  it('triggers orphan cleanup if association fails after Cloudinary upload and warns on Primary delete', async () => {
+  it('links an existing uploaded asset without signing or uploading again', async () => {
+    vi.spyOn(mediaService, 'listEntityMedia').mockResolvedValue([]);
+    const sign = vi.spyOn(mediaService, 'requestSignedMediaUpload');
+    const upload = vi.spyOn(mediaService, 'uploadFileToCloudinaryDirect');
+    const associate = vi
+      .spyOn(mediaService, 'associateUploadedAsset')
+      .mockResolvedValue(MOCK_ASSET);
+    renderGallery({
+      pendingQueue: [
+        {
+          localId: 'existing',
+          file: new File([], 'cover.jpg', { type: 'image/jpeg' }),
+          previewUrl: '',
+          altTextEn: 'Existing Sigiriya photo',
+          altTextSi: '',
+          captionEn: '',
+          captionSi: '',
+          isPrimary: false,
+          progress: 95,
+          status: 'failed',
+          uploadedAsset: {
+            publicId: MOCK_ASSET.publicId,
+            secureUrl: MOCK_ASSET.secureUrl,
+            assetId: 'cloudinary-asset-1',
+            resourceType: 'image',
+            format: 'jpg',
+            width: 1600,
+            height: 1200,
+            bytes: 420000,
+          },
+        },
+      ],
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+    await waitFor(() =>
+      expect(associate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          assetId: 'cloudinary-asset-1',
+          resourceType: 'image',
+          publicId: MOCK_ASSET.publicId,
+          entitySlug: 'sigiriya',
+          entityType: 'DESTINATION',
+        }),
+      ),
+    );
+    expect(sign).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('retains failed associations, retries without re-uploading, and warns on Primary delete', async () => {
     vi.spyOn(mediaService, 'listEntityMedia').mockResolvedValue([MOCK_ASSET]);
     vi.spyOn(mediaService, 'requestSignedMediaUpload').mockResolvedValue({
       cloudName: 'demo-cloud',
@@ -141,7 +190,7 @@ describe('AdminMediaGallery UI', () => {
       entitySlug: 'sigiriya',
       entityType: 'DESTINATION',
     });
-    vi.spyOn(mediaService, 'uploadFileToCloudinaryDirect').mockResolvedValue({
+    const uploadSpy = vi.spyOn(mediaService, 'uploadFileToCloudinaryDirect').mockResolvedValue({
       publicId: 'sl-travel/destinations/sigiriya/orphan-1',
       secureUrl: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/orphan-1.jpg',
       format: 'jpg',
@@ -149,9 +198,10 @@ describe('AdminMediaGallery UI', () => {
       height: 900,
       bytes: 200000,
     });
-    vi.spyOn(mediaService, 'associateUploadedAsset').mockRejectedValueOnce(
-      new Error('DB write rejected'),
-    );
+    const associateSpy = vi
+      .spyOn(mediaService, 'associateUploadedAsset')
+      .mockRejectedValueOnce(new Error('DB write rejected'))
+      .mockResolvedValueOnce(MOCK_ASSET);
     const cleanupSpy = vi
       .spyOn(mediaService, 'cleanupOrphanUpload')
       .mockResolvedValue({ cleaned: true });
@@ -170,13 +220,18 @@ describe('AdminMediaGallery UI', () => {
       target: { files: [validFile] },
     });
 
-    await waitFor(() => {
-      expect(cleanupSpy).toHaveBeenCalledWith({
-        entityType: 'DESTINATION',
-        entitySlug: 'sigiriya',
-        publicId: 'sl-travel/destinations/sigiriya/orphan-1',
-      });
-    });
+    expect(
+      await screen.findByText(/Image uploaded, but linking failed: DB write rejected/i),
+    ).toBeInTheDocument();
+    expect(cleanupSpy).not.toHaveBeenCalled();
+    expect(screen.queryByText('Linked')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+    expect(await screen.findByText('Linked')).toBeInTheDocument();
+    expect(uploadSpy).toHaveBeenCalledTimes(1);
+    expect(associateSpy).toHaveBeenCalledTimes(2);
+    expect(associateSpy.mock.calls[1]![0].publicId).toBe(
+      'sl-travel/destinations/sigiriya/orphan-1',
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /Delete Sigiriya fortress vista/i }));
     expect(await screen.findByText(/Delete Primary Cover Image\?/i)).toBeInTheDocument();

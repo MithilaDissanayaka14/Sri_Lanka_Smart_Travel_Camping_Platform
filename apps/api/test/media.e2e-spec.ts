@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { ServiceUnavailableException, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
   Language,
@@ -300,6 +300,46 @@ describe('Cloudinary Media Management API (e2e)', () => {
       .expect(403);
   });
 
+  it('returns verification failures and permits association retry of an existing upload', async () => {
+    const server = app.getHttpServer();
+    const login = await request(server)
+      .post('/api/v1/auth/login')
+      .send({ email: 'media-admin@sltravel.test', password: 'StrongAdminPass123!' })
+      .expect(200);
+    const token = login.body.data.tokens.accessToken as string;
+    const cloudinary = app.get(CloudinaryService);
+    const before = mediaAssets.size;
+    (cloudinary.verifyUploadedAsset as jest.Mock).mockRejectedValueOnce(
+      new ServiceUnavailableException('Cloudinary verification temporarily unavailable'),
+    );
+    const payload = {
+      entityType: 'DESTINATION',
+      entitySlug: 'sigiriya',
+      publicId: 'sl-travel/destinations/sigiriya/retry-existing',
+      secureUrl:
+        'https://res.cloudinary.com/demo-cloud/image/upload/v1700/sl-travel/destinations/sigiriya/retry-existing.jpg',
+      resourceType: 'image',
+      altTextEn: 'Recovered existing upload',
+    };
+    const failed = await request(server)
+      .post('/api/v1/admin/media/associate')
+      .set('Authorization', `Bearer ${token}`)
+      .send(payload)
+      .expect(503);
+    expect(failed.body.error.message).toContain('temporarily unavailable');
+    expect(mediaAssets.size).toBe(before);
+    expect(cloudinary.deleteAsset).not.toHaveBeenCalled();
+    const recovered = await request(server)
+      .post('/api/v1/admin/media/associate')
+      .set('Authorization', `Bearer ${token}`)
+      .send(payload)
+      .expect(201);
+    expect(recovered.body.data.entityId).toBe(destId);
+    expect(mediaAssets.size).toBe(before + 1);
+    // Isolate the next workflow's two-image gallery fixture (in-memory mock only).
+    mediaAssets.clear();
+  });
+
   it('executes full signed upload, verification, gallery metadata/ordering, primary selection, public delivery, and guarded deletion', async () => {
     const server = app.getHttpServer();
 
@@ -367,6 +407,23 @@ describe('Cloudinary Media Management API (e2e)', () => {
     const id1 = a1.body.data.id as string;
     const id2 = a2.body.data.id as string;
 
+    // An existing Cloudinary upload can be associated again safely after a lost response.
+    const retry = await request(server)
+      .post('/api/v1/admin/media/associate')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        entityType: 'DESTINATION',
+        entitySlug: 'sigiriya',
+        publicId: 'sl-travel/destinations/sigiriya/photo-1',
+        secureUrl: a1.body.data.secureUrl,
+        altTextEn: 'Sigiriya sunrise view',
+      })
+      .expect(201);
+    expect(retry.body.data.id).toBe(id1);
+    expect(mediaAssets.size).toBe(2);
+    expect(retry.body.data.entityId).toBe(destId);
+    expect(mediaAssets.get(id1)?.['destinationId']).toBe(destId);
+
     // Duplicate cross-entity association blocked (409)
     await request(server)
       .post('/api/v1/admin/media/associate')
@@ -407,10 +464,22 @@ describe('Cloudinary Media Management API (e2e)', () => {
 
     // Public destination gallery endpoint exposes ordered variants cleanly
     const publicGallery = await request(server)
-      .get('/api/v1/destinations/sigiriya/media')
+      .get('/api/v1/destinations/sigiriya/media?lang=en')
       .expect(200);
     expect(publicGallery.body.data).toHaveLength(2);
+    expect(publicGallery.body.data[0].id).toBe(id2);
+    expect(publicGallery.body.data[0].url).toContain(
+      'https://res.cloudinary.com/demo-cloud/image/upload/',
+    );
     expect(publicGallery.body.data[0].heroUrl).toContain('c_fill,w_1920,h_1080');
+
+    // Even if a relation includes an unapproved row, the public mapper must hide it.
+    mediaAssets.get(id1)!['moderationStatus'] = ModerationStatus.PENDING;
+    const approvedOnly = await request(server)
+      .get('/api/v1/destinations/sigiriya/media?lang=en')
+      .expect(200);
+    expect(approvedOnly.body.data.map((asset: { id: string }) => asset.id)).toEqual([id2]);
+    mediaAssets.get(id1)!['moderationStatus'] = ModerationStatus.APPROVED;
 
     // Guard against accidental primary deletion (409 unless confirmPrimaryDelete=true)
     await request(server)

@@ -1,405 +1,317 @@
 # Sri Lanka Smart Travel & Camping Platform
 
-A team-built travel intelligence platform focused on discovering
-destinations, planning routes, and finding camping experiences across
-Sri Lanka.
+A pnpm monorepo for discovering destinations and camping experiences across Sri Lanka.
 
-> **Project status:** Initial development foundation. The repository
-> currently contains the monorepo scaffold, frontend and backend
-> applications, shared types, database foundation, authentication
-> baseline, API health endpoint, and developer documentation. Product
-> features are being developed incrementally.
+## Quick start (Docker + Windows PowerShell)
 
-## Table of Contents
-
-1.  [Project Overview](#1-project-overview)
-2.  [Technology Stack](#2-technology-stack)
-3.  [Repository Structure](#3-repository-structure)
-4.  [Prerequisites](#4-prerequisites)
-5.  [Clone the Repository](#5-clone-the-repository)
-6.  [Configure the Local
-    Environment](#6-configure-the-local-environment)
-7.  [Set Up PostgreSQL and PostGIS](#7-set-up-postgresql-and-postgis)
-8.  [Install Dependencies and Prepare the
-    Database](#8-install-dependencies-and-prepare-the-database)
-9.  [Run the Applications](#9-run-the-applications)
-10. [API Documentation and Health
-    Check](#10-api-documentation-and-health-check)
-11. [Git and GitHub Team Workflow](#11-git-and-github-team-workflow)
-12. [Branch and Commit Naming](#12-branch-and-commit-naming)
-13. [Pull Request and Code Review
-    Rules](#13-pull-request-and-code-review-rules)
-14. [Database and Prisma Guidelines](#14-database-and-prisma-guidelines)
-15. [Environment and Secret
-    Management](#15-environment-and-secret-management)
-16. [Before Committing](#16-before-committing)
-17. [Troubleshooting](#17-troubleshooting)
-18. [Important Team Rules](#18-important-team-rules)
-
-## 1. Project Overview
-
-The Sri Lanka Smart Travel & Camping Platform aims to help local and
-international travellers explore Sri Lanka and make better-informed
-travel and camping decisions.
-
-Planned platform capabilities include destination discovery, camping
-site discovery, interactive maps, route and travel information,
-AI-assisted trip planning, budget estimation, weather and
-travel-readiness information, reviews and community reports, information
-verification, saved places, and administrative tools.
-
-**Important:** These are product goals. Not every feature is implemented
-in the current initial scaffold. Check the current codebase, assigned
-task, and project specifications before assuming a feature or endpoint
-already exists.
-
-## 2. Technology Stack
-
----
-
-Area Technology
-
----
-
-Monorepo pnpm workspaces
-
-Frontend React, TypeScript, Vite
-
-Styling Tailwind CSS v4
-
-Routing React Router
-
-Server state TanStack Query
-
-Forms and validation React Hook Form, Zod
-
-Backend Node.js, NestJS
-
-API style REST API
-
-Database PostgreSQL
-
-Geospatial support PostGIS
-
-ORM Prisma
-
-Authentication JWT access and refresh tokens
-
-API documentation Swagger / OpenAPI
-
-Shared contracts TypeScript shared-types package
-
-Media integration Cloudinary integration foundation
-
-Maps integration Provider abstraction / Mapbox
-foundation
-
-Weather and AI Provider abstractions; provider
-implementations may be pending
-
-Quality checks ESLint, formatting, TypeScript,
-tests
-
-CI GitHub Actions
------------------------------------------------------------------------
-
-The backend is designed as a **modular monolith**. Keep domain logic
-within the relevant NestJS modules rather than introducing microservices
-without team agreement.
-
-## 3. Repository Structure
-
-```text
-Smart_traveller/
-├── apps/
-│   ├── web/                 # React frontend
-│   └── api/                 # NestJS backend
-│       └── prisma/          # Prisma schema and migrations
-├── packages/
-│   └── shared-types/        # Shared TypeScript contracts
-├── infrastructure/          # Local infrastructure configuration
-├── docs/                    # Project and technical documentation
-├── .github/                 # GitHub Actions and repository config
-├── docker-compose.yml       # Optional Docker services
-├── package.json             # Root scripts and workspace config
-├── pnpm-workspace.yaml
-└── README.md
-```
-
-Folders will grow as features are implemented. Follow the existing
-structure and module conventions.
-
-## 4. Prerequisites
-
-Install:
-
-1.  **Git**.
-2.  **Node.js** --- use an active LTS release compatible with this
-    repository.
-3.  **pnpm** --- use the version specified by the root `package.json`
-    `packageManager` field, if present.
-4.  **PostgreSQL with PostGIS**.
-5.  **Visual Studio Code or Antigravity** (recommended).
-
-Check versions:
-
-```bash
-git --version
-node --version
-pnpm --version
-```
-
-If Corepack is available:
-
-```bash
-corepack enable
-```
-
-Use the package manager version declared by the repository. Do not
-independently upgrade dependencies or the package manager without team
-agreement.
-
-### Optional: Docker
-
-Docker Compose configuration is included. Docker is optional if
-PostgreSQL and PostGIS are already installed locally. The Compose
-configuration may use a different database name, username, password, and
-PostgreSQL image version from your local installation. If using Docker,
-follow `docker-compose.yml` and `docs/local-development.md`. Do not mix
-Docker credentials with a separately installed local PostgreSQL
-instance.
-
-## 5. Clone the Repository
-
-Clone the team's GitHub repository once:
-
-```bash
-git clone <GITHUB_REPOSITORY_URL>
-cd <REPOSITORY_FOLDER>
-```
-
-Replace the placeholder with the URL shared by the team leader. It will
-look similar to:
-
-```text
-https://github.com/ORGANIZATION_OR_USERNAME/REPOSITORY_NAME.git
-```
-
-Do not clone again every time the project changes. After the first
-clone, use `git pull` to receive updates.
-
-## 6. Configure the Local Environment
-
-Environment files are local to each developer's machine and must never
-be committed.
-
-From the repository root, create both environment files.
-
-**Windows PowerShell:**
+Install **Node.js 24 LTS**, **pnpm 12.29.0**, and **Docker Desktop** with the Linux
+engine running. Run these commands from the repository root. Copy the example files
+only on the first setup; keep any existing local configuration.
 
 ```powershell
 Copy-Item apps/api/.env.example apps/api/.env
 Copy-Item apps/web/.env.example apps/web/.env
 ```
 
-**macOS / Linux / Git Bash:**
+In `apps/api/.env`, replace `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` with two
+different random values of at least 32 characters. Run this command twice:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Then run each command in order, continuing only after it succeeds:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm docker:up
+# Wait until PostgreSQL is healthy; repeat this status check if necessary.
+docker compose ps
+pnpm db:generate
+pnpm db:migrate:deploy
+pnpm db:seed
+pnpm dev
+```
+
+Open [the frontend](http://localhost:5173), [Swagger](http://localhost:4000/api/docs),
+and [API health](http://localhost:4000/api/v1/health).
+The health response should contain `data.status: "ok"` and `data.checks.database: "up"`.
+
+**Docker PostgreSQL uses host port `5433`**, mapped to container port `5432`, to avoid
+conflicts with native PostgreSQL installations. The API example environment matches
+these Docker defaults. Redis runs on `6379` and is optional for current features.
+
+## Table of Contents
+
+1. [Project Overview](#1-project-overview)
+2. [Technology Stack](#2-technology-stack)
+3. [Repository Structure](#3-repository-structure)
+4. [Prerequisites](#4-prerequisites)
+5. [Clone the Repository](#5-clone-the-repository)
+6. [Configure the Local Environment](#6-configure-the-local-environment)
+7. [Set Up PostgreSQL and PostGIS](#7-set-up-postgresql-and-postgis)
+8. [Install Dependencies and Prepare the Database](#8-install-dependencies-and-prepare-the-database)
+9. [Run the Applications](#9-run-the-applications)
+10. [API Documentation and Health Check](#10-api-documentation-and-health-check)
+11. [Git and GitHub Team Workflow](#11-git-and-github-team-workflow)
+12. [Branch and Commit Naming](#12-branch-and-commit-naming)
+13. [Pull Request and Code Review Rules](#13-pull-request-and-code-review-rules)
+14. [Database and Prisma Guidelines](#14-database-and-prisma-guidelines)
+15. [Environment and Secret Management](#15-environment-and-secret-management)
+16. [Before Committing](#16-before-committing)
+17. [Troubleshooting](#17-troubleshooting)
+18. [Important Team Rules](#18-important-team-rules)
+
+## 1. Project Overview
+
+The current implementation includes a database-backed homepage, destination and
+camping previews, search suggestions, English/Sinhala content, JWT authentication,
+user accounts, an admin dashboard, content moderation, and a Cloudinary media workflow.
+
+Some product routes still display placeholders. AI and weather use no-op providers;
+external integrations require their own credentials and implementation. A successful
+startup does not mean every planned travel-planning feature is complete.
+
+## 2. Technology Stack
+
+| Area                     | Technology                                              |
+| ------------------------ | ------------------------------------------------------- |
+| Workspace                | pnpm workspaces, TypeScript                             |
+| Frontend                 | React 19, Vite, Tailwind CSS v4, React Router           |
+| Data and forms           | TanStack Query, Axios, React Hook Form, Zod             |
+| Backend                  | Node.js, NestJS modular monolith, REST                  |
+| Database                 | PostgreSQL 16 + PostGIS, Prisma 6                       |
+| Authentication           | JWT access/refresh tokens, Argon2                       |
+| Integrations             | Cloudinary, Mapbox abstraction, AI/weather abstractions |
+| Documentation and checks | Swagger, ESLint, Prettier, Vitest, Jest, GitHub Actions |
+
+## 3. Repository Structure
+
+```text
+Sri_Lanka_Smart_Travel_Camping_Platform/
+├── apps/
+│   ├── web/                   # React frontend
+│   └── api/                   # NestJS backend
+│       └── prisma/            # Schema, migrations, seed and admin bootstrap
+├── packages/shared-types/     # Shared runtime constants and TypeScript contracts
+├── infrastructure/            # Database initialization and infrastructure notes
+├── docs/
+│   ├── setup/                 # Local setup and environment reference
+│   ├── api/                   # API conventions
+│   └── architecture/          # System overview
+├── .github/workflows/         # CI checks
+├── docker-compose.yml         # PostgreSQL/PostGIS and Redis
+├── package.json               # Root commands
+└── pnpm-workspace.yaml
+```
+
+## 4. Prerequisites
+
+- Git.
+- **Node.js 24 LTS**, matching CI and the verified local setup. Older Node 22
+  installations need at least 22.13 to satisfy the toolchain.
+- **pnpm 12.29.0**, pinned in `package.json`.
+- Docker Desktop / Docker Engine with Compose v2, or a native PostgreSQL installation
+  with PostGIS available.
+
+```bash
+node --version
+pnpm --version
+docker compose version
+```
+
+If pnpm is unavailable, install the pinned version:
+
+```bash
+npm install --global pnpm@12.29.0
+```
+
+If your Node installation includes Corepack, `corepack enable` is another option;
+Corepack uses the repository's `packageManager` pin.
+
+## 5. Clone the Repository
+
+```bash
+git clone <GITHUB_REPOSITORY_URL>
+cd <REPOSITORY_FOLDER>
+```
+
+Use the actual team repository URL. For an existing checkout, start from its root;
+you do not need to clone again.
+
+## 6. Configure the Local Environment
+
+For PowerShell, use the copy commands in [Quick start](#quick-start-docker--windows-powershell).
+For macOS, Linux, or Git Bash:
 
 ```bash
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 ```
 
-### Backend: `apps/api/.env`
-
-Configure at least:
+The API requires these values (Docker development defaults shown):
 
 ```env
 NODE_ENV=development
 PORT=4000
 FRONTEND_URL=http://localhost:5173
-
-DATABASE_URL=postgresql://YOUR_DB_USER:YOUR_DB_PASSWORD@localhost:5432/YOUR_DB_NAME?schema=public
-
-JWT_ACCESS_SECRET=replace_with_a_unique_random_secret_at_least_32_characters
-JWT_REFRESH_SECRET=replace_with_a_different_unique_random_secret_at_least_32_characters
-
+DATABASE_URL=postgresql://sltravel:sltravel_local_dev_pw@localhost:5433/sl_travel?schema=public
+JWT_ACCESS_SECRET=replace_with_your_own_random_access_secret_at_least_32_characters
+JWT_REFRESH_SECRET=replace_with_a_different_random_refresh_secret_at_least_32_characters
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=7d
 ```
 
-Each developer should create their **own local database** and use their
-own credentials.
+Generate your own distinct JWT secrets using the command in Quick start. The database
+credentials above are for local Docker development only. For native PostgreSQL, set
+your actual username, password, database, and port instead; URL-encode reserved
+characters in credentials.
 
-Generate two different strong secrets locally. For example:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Run it twice. Use one output for `JWT_ACCESS_SECRET` and the other for
-`JWT_REFRESH_SECRET`.
-
-Other integrations such as Cloudinary, Mapbox, weather, AI, Redis, and
-Sentry may have optional variables. Configure them only when your
-assigned feature requires them and the team has provided setup
-instructions.
-
-### Frontend: `apps/web/.env`
-
-The example file normally contains:
+The frontend uses:
 
 ```env
 VITE_API_BASE_URL=http://localhost:4000/api/v1
 ```
 
-Only public browser-safe values may use the `VITE_` prefix. **Never put
-database credentials, JWT signing secrets, Cloudinary API secrets, or
-other private credentials in frontend variables.**
+Cloudinary, Mapbox, weather, AI, and Sentry variables can remain empty for basic
+startup. Cloudinary uploads need valid backend Cloudinary credentials. Only public,
+browser-safe values belong in `VITE_*` variables.
 
-See `docs/environment-variables.md` for the project's environment
-variable reference.
+See [the environment reference](docs/setup/environment-variables.md) for all variables.
+Restart the applications after changing environment files.
 
 ## 7. Set Up PostgreSQL and PostGIS
 
-Each developer should use a local PostgreSQL database for normal
-development.
-
-1.  Install and start PostgreSQL.
-2.  Ensure PostGIS is available for that PostgreSQL installation.
-3.  Create a separate project database, for example:
-
-```sql
-CREATE DATABASE smart_traveller;
-```
-
-4.  Connect to that database and enable PostGIS:
-
-```sql
-CREATE EXTENSION IF NOT EXISTS postgis;
-```
-
-5.  Verify PostGIS:
-
-```sql
-SELECT PostGIS_Full_Version();
-```
-
-6.  Set the correct connection string in `apps/api/.env`:
-
-```env
-DATABASE_URL=postgresql://YOUR_DB_USER:YOUR_DB_PASSWORD@localhost:5432/smart_traveller?schema=public
-```
-
-Replace the username and password with the credentials configured on
-your machine. URL-encode reserved characters in the password if needed.
-
-**Do not use another developer's local database credentials.** Do not
-point several developers at one shared development database unless the
-team leader has explicitly arranged it and defined data and migration
-rules.
-
-### Docker alternative
-
-If using Docker, inspect `docker-compose.yml` and
-`docs/local-development.md` first. Start services with:
+### Docker (recommended)
 
 ```bash
 pnpm docker:up
-```
-
-Verify them with:
-
-```bash
 docker compose ps
+docker compose exec -T postgres psql -U sltravel -d sl_travel -c "SELECT PostGIS_Full_Version();"
 ```
 
-Use either the Docker database or your local PostgreSQL database in your
-`.env`. Do not assume their connection strings are interchangeable.
+Wait until PostgreSQL reports `healthy` before migrating. To start only the required
+database and wait automatically, use `docker compose up -d --wait postgres`.
+
+Docker stores database files in a named volume. `pnpm docker:down` stops the containers
+and preserves that volume. To use a different host port, set `POSTGRES_PORT` in your
+shell or a root `.env` file before starting Compose, then set the same port in the
+API's `DATABASE_URL`. Compose does **not** read `apps/api/.env` for port overrides.
+
+### Native PostgreSQL alternative
+
+Create a local database and enable PostGIS using a database administrator account:
+
+```sql
+CREATE DATABASE smart_traveller;
+-- Connect to smart_traveller before the following command.
+CREATE EXTENSION IF NOT EXISTS postgis;
+SELECT PostGIS_Full_Version();
+```
+
+Set `apps/api/.env` to the native database's credentials and port (usually `5432`).
+Skip Docker if using this option. Migrations also enable PostGIS and pgcrypto, so the
+migration account needs the appropriate extension privileges.
+
+See [local development details](docs/setup/local-development.md).
 
 ## 8. Install Dependencies and Prepare the Database
 
-Run these commands from the repository root:
+From the repository root, after configuring the environment and starting PostgreSQL:
+
+Stop any running API or `pnpm dev` process with `Ctrl+C` before generating Prisma
+Client. On Windows, the running API locks Prisma's query-engine DLL.
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm db:generate
 pnpm db:migrate:deploy
-pnpm build:shared
+pnpm db:seed
 ```
 
-- `pnpm install` installs workspace dependencies.
-- `pnpm db:generate` generates Prisma Client.
-- `pnpm db:migrate:deploy` applies committed Prisma migrations to the
-  configured database.
-- `pnpm build:shared` builds the shared types package.
+These commands install locked dependencies, generate Prisma Client, apply the four
+committed migrations, and populate homepage content. A fresh seed creates 6 categories,
+14 destinations, 6 camping sites, and 4 responsible-tourism tips. It preserves existing
+admin-edited content when run again. Seeding does not create a login account.
 
-If a command fails, inspect the complete error and check your
-environment configuration. Do not delete migrations or reset the
-database to make an error disappear.
+Use `pnpm db:migrate:deploy` after pulling new migrations. Use `pnpm db:migrate` only
+when intentionally authoring a new migration. Do not reset an existing database to
+work around a migration error.
 
 ## 9. Run the Applications
 
-Start both applications from the repository root:
+Start both applications with one command:
 
 ```bash
 pnpm dev
 ```
 
-Or use two terminals:
+This builds shared types and starts both the NestJS watcher and Vite. Alternatively,
+run `pnpm dev:api` and `pnpm dev:web` in separate terminals; each prepares shared types.
+If you edit shared contracts while the servers are running, rebuild them with
+`pnpm build:shared` and restart the affected application.
 
-**Terminal 1 --- Backend:**
+| Application                | URL                                 |
+| -------------------------- | ----------------------------------- |
+| Frontend                   | http://localhost:5173               |
+| Backend API                | http://localhost:4000/api/v1        |
+| Swagger (development only) | http://localhost:4000/api/docs      |
+| API/database health        | http://localhost:4000/api/v1/health |
+| Admin login                | http://localhost:5173/admin/login   |
+
+Keep the terminal open; stop the applications with `Ctrl+C`.
+
+### Optional admin access
+
+Register a normal user through `/register`. For admin access, set
+`ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` in `apps/api/.env`, then run:
 
 ```bash
-pnpm dev:api
+pnpm admin:bootstrap
 ```
 
-**Terminal 2 --- Frontend:**
+The admin password must be 12-128 characters and include uppercase, lowercase, a digit,
+and a symbol. Bootstrap preserves an existing admin account and refuses to overwrite
+a normal user. Remove the bootstrap values from your environment after provisioning.
+
+### Run the compiled applications locally
 
 ```bash
-pnpm dev:web
+pnpm build
 ```
 
-Application URL
+Then use two terminals:
 
----
+```bash
+# Terminal 1: API; reads apps/api/.env
+pnpm --filter @sl-travel/api start:prod
+```
 
-Frontend http://localhost:5173
-Backend API base http://localhost:4000/api/v1
-Swagger documentation http://localhost:4000/api/docs
-Health check http://localhost:4000/api/v1/health
+```bash
+# Terminal 2: preview the frontend build on http://localhost:4173
+pnpm --filter @sl-travel/web preview --port 4173 --strictPort
+```
 
-Keep the development terminals open while using the applications. Stop a
-process with `Ctrl + C`.
+For this preview, set `FRONTEND_URL=http://localhost:4173` in `apps/api/.env` and restart
+the API so CORS permits the preview origin. Restore `5173` when returning to development.
+`start:prod` runs compiled code; set `NODE_ENV=production` explicitly for production
+behavior (including disabling Swagger). Vite preview is a local preview server.
 
 ## 10. API Documentation and Health Check
 
-Open Swagger:
-
-```text
-http://localhost:4000/api/docs
+```bash
+curl http://localhost:4000/api/v1/health
+curl "http://localhost:4000/api/v1/home?lang=en"
 ```
 
-Check API and database health:
+In PowerShell, use `Invoke-RestMethod http://localhost:4000/api/v1/health`.
+A working database returns `data.status: "ok"` and `data.checks.database: "up"`.
+The health endpoint can return HTTP 200 with `status: "degraded"` when PostgreSQL is
+down, so inspect its body. The seeded home endpoint should return populated sections.
 
-```text
-http://localhost:4000/api/v1/health
-```
-
-A healthy response should indicate that the service is running and the
-database check is up.
-
-API conventions:
-
-- API routes use the `/api/v1` prefix.
-- Successful responses use the common response envelope.
-- Errors use the common error envelope.
-- Routes require JWT authentication by default unless explicitly
-  marked public.
-- Role-restricted routes use the project's role guard.
-
-Read `docs/api-conventions.md` before adding or changing endpoints.
-Follow the existing response, authentication, and authorization
-conventions.
+API routes use `/api/v1` and a common success/error envelope. Routes require JWT
+authentication unless marked public; admin routes additionally require the admin role.
+See [API conventions](docs/api/api-conventions.md) before changing endpoints.
 
 ## 11. Git and GitHub Team Workflow
 
@@ -613,7 +525,7 @@ database.
 Prisma does not provide full native support for all PostGIS spatial
 types and operators. The project architecture uses reviewed SQL
 migrations and parameterized raw SQL repository methods for spatial
-operations. Follow `docs/system-overview.md`; do not store coordinates
+operations. Follow [the system overview](docs/architecture/system-overview.md); do not store coordinates
 as arbitrary strings or bypass the agreed spatial strategy.
 
 ### Database collaboration
@@ -666,30 +578,58 @@ the terminal after installation or configuration.
 ### Database connection error
 
 Check that PostgreSQL is running, the database exists, credentials are
-correct, port `5432` is correct, and `DATABASE_URL` points to the
+correct, port `5433` (Docker) or your native PostgreSQL port is correct, and `DATABASE_URL` points to the
 intended database. Ensure PostGIS is installed and enabled if required
 by the migration.
+
+If upgrading an existing checkout from the old Docker port `5432`, update the port in
+`apps/api/.env` to `5433` and run `docker compose up -d --wait postgres` to recreate
+the container with its existing volume. A healthy Docker container on a conflicting
+port can still leave the API connecting to a different native PostgreSQL server.
+Changing Compose credentials does not change passwords already stored in a database
+volume; use the existing credentials or intentionally manage the database user.
 
 Do not share your `.env` file when asking for help. Share the error
 after removing passwords, tokens, and secrets.
 
 ### Prisma Client or migration issue
 
-Run:
+Stop the API first, then run:
 
 ```bash
 pnpm db:generate
-pnpm --filter api exec prisma migrate status
+pnpm --filter @sl-travel/api exec prisma migrate status
 ```
 
 Inspect the migration state. Do not delete migration folders or run a
 database reset command without team-leader approval.
+
+### Windows `EPERM` when generating Prisma Client
+
+An error renaming `query_engine-windows.dll.node.tmp...` to
+`query_engine-windows.dll.node` usually means a running API or Prisma Studio process
+has the DLL open. Stop `pnpm dev`, `pnpm dev:api`, any compiled API server, and Prisma
+Studio with `Ctrl+C` in their terminals. Keep PostgreSQL running, then run:
+
+```bash
+pnpm db:generate
+pnpm db:migrate:deploy
+pnpm db:seed
+pnpm dev
+```
+
+If a project process remains after closing its terminal, use Task Manager to end only
+that project's Node.js process and retry generation. The `package.json#prisma`
+deprecation warning is separate from the DLL lock and does not block Prisma 6 generation.
 
 ### Port already in use
 
 Another application may be using port `4000` or `5173`. Stop the other
 process or coordinate a port change with the team. Keep frontend and
 backend environment settings consistent.
+
+Vite uses `strictPort` so it fails clearly when `5173` is occupied. If you choose a
+different frontend port, also update the API's `FRONTEND_URL` and restart it.
 
 ### Frontend cannot reach backend
 

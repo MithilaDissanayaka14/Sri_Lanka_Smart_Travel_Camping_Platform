@@ -155,7 +155,7 @@ describe('MediaService & Media Mapper Security Rules', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('cleans up verified Cloudinary upload if database persistence throws inside transaction', async () => {
+  it('preserves verified Cloudinary upload if database persistence throws so association can be retried', async () => {
     const { service, prisma, cloudinary } = makeMocks();
     (prisma.$transaction as jest.Mock).mockRejectedValueOnce(new Error('DB write timeout'));
 
@@ -173,10 +173,117 @@ describe('MediaService & Media Mapper Security Rules', () => {
       ),
     ).rejects.toThrow('DB write timeout');
 
-    expect(cloudinary.deleteAsset).toHaveBeenCalledWith(
-      'sl-travel/destinations/sigiriya/cover',
-      'image',
+    expect(cloudinary.deleteAsset).not.toHaveBeenCalled();
+  });
+
+  it('retries a failed association and updates the same verified record without duplicates', async () => {
+    const { service, prisma, cloudinary } = makeMocks();
+    const dto = {
+      entityType: MediaEntityType.DESTINATION,
+      entitySlug: 'sigiriya',
+      publicId: 'sl-travel/destinations/sigiriya/cover',
+      secureUrl: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/cover.jpg',
+      altTextEn: 'Sigiriya fortress vista',
+    };
+    const create = jest.fn(async ({ data }) => ({
+      ...data,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+    const update = jest.fn(async ({ data, where }) => ({
+      ...record,
+      ...data,
+      id: where.id,
+      createdAt: new Date(record.createdAt),
+      updatedAt: new Date(),
+    }));
+    const tx = {
+      mediaAsset: {
+        create,
+        update,
+        aggregate: jest.fn().mockResolvedValue({ _max: { sortOrder: null } }),
+      },
+    };
+    (prisma.$transaction as jest.Mock)
+      .mockRejectedValueOnce(new Error('DB temporarily unavailable'))
+      .mockImplementation(async (callback) => callback(tx));
+    await expect(service.associateAsset(dto, ADMIN_ACTOR)).rejects.toThrow(
+      'DB temporarily unavailable',
     );
+    const record = await service.associateAsset(dto, ADMIN_ACTOR);
+    expect(record.entityId).toBe('dest-1');
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          destinationId: 'dest-1',
+          entityId: 'dest-1',
+          moderationStatus: 'APPROVED',
+          secureUrl:
+            'https://res.cloudinary.com/demo-cloud/image/upload/v1/sl-travel/destinations/sigiriya/cover.jpg',
+        }),
+      }),
+    );
+    // Real Prisma records contain Date instances; the API result intentionally serializes them.
+    (prisma.mediaAsset.findUnique as jest.Mock).mockResolvedValue({
+      ...record,
+      createdAt: new Date(record.createdAt),
+      updatedAt: new Date(record.updatedAt),
+    });
+    const again = await service.associateAsset(dto, ADMIN_ACTOR);
+    expect(again.id).toBe(record.id);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(cloudinary.deleteAsset).not.toHaveBeenCalled();
+  });
+
+  it('returns the already linked record after a concurrent unique-key conflict', async () => {
+    const { service, prisma, cloudinary } = makeMocks();
+    const dto = {
+      entityType: MediaEntityType.DESTINATION,
+      entitySlug: 'sigiriya',
+      publicId: 'sl-travel/destinations/sigiriya/cover',
+      secureUrl: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/cover.jpg',
+      altTextEn: 'Sigiriya fortress vista',
+    };
+    const linked = {
+      ...dto,
+      id: 'concurrent-asset',
+      entityId: 'dest-1',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    (prisma.mediaAsset.findUnique as jest.Mock)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(linked);
+    (prisma.$transaction as jest.Mock).mockRejectedValueOnce({ code: 'P2002' });
+    await expect(service.associateAsset(dto, ADMIN_ACTOR)).resolves.toMatchObject({
+      id: 'concurrent-asset',
+      entityId: 'dest-1',
+    });
+    expect(cloudinary.deleteAsset).not.toHaveBeenCalled();
+  });
+
+  it('does not write or delete when Cloudinary verification is unavailable or asset identity differs', async () => {
+    const { service, prisma, cloudinary } = makeMocks();
+    const dto = {
+      entityType: MediaEntityType.DESTINATION,
+      entitySlug: 'sigiriya',
+      publicId: 'sl-travel/destinations/sigiriya/cover',
+      secureUrl: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/cover.jpg',
+      altTextEn: 'Sigiriya fortress vista',
+      assetId: 'expected-asset',
+    };
+    (cloudinary.verifyUploadedAsset as jest.Mock).mockRejectedValueOnce(
+      new ServiceUnavailableException('Verification unavailable'),
+    );
+    await expect(service.associateAsset(dto, ADMIN_ACTOR)).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+    await expect(service.associateAsset(dto, ADMIN_ACTOR)).rejects.toThrow(
+      'Cloudinary asset ID mismatch',
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(cloudinary.deleteAsset).not.toHaveBeenCalled();
   });
 
   it('prevents accidental primary image deletion and aborts DB removal if Cloudinary delete fails', async () => {

@@ -82,6 +82,32 @@ describe('Home Page domain services', () => {
     );
   });
 
+  it('public destination media requires an approved, active, public destination', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const service = new DestinationsService({
+      destination: { findFirst },
+    } as unknown as PrismaService);
+    await expect(service.findPublicMediaGalleryBySlug('sigiriya', 'en')).rejects.toThrow(
+      'Destination not found',
+    );
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          slug: 'sigiriya',
+          moderationStatus: 'APPROVED',
+          operationalStatus: 'ACTIVE',
+          visibility: 'PUBLIC',
+        },
+        include: {
+          media: {
+            where: { moderationStatus: 'APPROVED' },
+            orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+          },
+        },
+      }),
+    );
+  });
+
   it('CampingService never turns null price into 0 and uses explicit unverified price note', async () => {
     const findMany = jest.fn().mockResolvedValue([
       {

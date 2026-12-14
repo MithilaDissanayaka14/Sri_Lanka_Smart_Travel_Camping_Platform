@@ -52,7 +52,7 @@ export function QuickSearchSection() {
     }
 
     const baseRoute =
-      category === 'camping_site' ? '/camping' : category === 'service' ? '/map' : '/explore';
+      category === 'camping_site' ? '/camping' : category === 'service' ? '/map' : '/destinations';
     const qs = params.toString();
     navigate(qs ? `${baseRoute}?${qs}` : baseRoute);
   };
