@@ -166,7 +166,7 @@ function renderHome(initialEntries: string[] = ['/']) {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route
-                path="/explore"
+                path="/destinations"
                 element={
                   <FeaturePlaceholderPage
                     title="Explore Destinations"

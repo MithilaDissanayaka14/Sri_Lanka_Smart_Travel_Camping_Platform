@@ -132,7 +132,7 @@ export function HeroSection() {
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
-                to="/explore"
+                to="/destinations"
                 className="group inline-flex items-center gap-2 rounded-xl bg-nature px-5 py-3 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-nature-dark sm:text-base"
               >
                 <span>{copy.hero.primaryCta}</span>
