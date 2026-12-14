@@ -12,7 +12,7 @@ export function Footer() {
       title: copy.footer.groups.platform,
       links: [
         { label: copy.footer.links.about, to: '/about' },
-        { label: copy.footer.links.explore, to: '/explore' },
+        { label: copy.footer.links.explore, to: '/destinations' },
         { label: copy.footer.links.camping, to: '/camping' },
         { label: copy.footer.links.aiPlanner, to: '/planner' },
       ],

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
   ArrowUp,
@@ -55,6 +56,8 @@ export function AdminMediaGallery({
   onPendingQueueChange,
 }: AdminMediaGalleryProps) {
   const isEditMode = Boolean(entityId && entitySlug);
+  const queryClient = useQueryClient();
+  const activeUploads = useRef(new Set<string>());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
@@ -118,21 +121,30 @@ export function AdminMediaGallery({
 
   const executeLiveUpload = useCallback(
     async (item: QueuedMediaUploadItem) => {
-      if (!entityId || !entitySlug) return;
+      if (!entityId || !entitySlug || activeUploads.current.has(item.localId)) return;
+      activeUploads.current.add(item.localId);
       try {
-        await runSignedUploadForItem(item, { entityType, entitySlug }, (progress, status) => {
-          updateQueueItem(item.localId, { progress, status, errorMessage: undefined });
-        });
+        await runSignedUploadForItem(
+          item,
+          { entityType, entitySlug },
+          (progress, status) => {
+            updateQueueItem(item.localId, { progress, status, errorMessage: undefined });
+          },
+          (uploadedAsset) => updateQueueItem(item.localId, { uploadedAsset }),
+        );
         await galleryQuery.refetch();
+        void queryClient.invalidateQueries({ queryKey: ['home'] });
         setFeedback(`Uploaded "${item.file.name}" to Cloudinary and saved gallery metadata.`);
       } catch (err) {
         updateQueueItem(item.localId, {
           status: 'failed',
           errorMessage: (err as Error).message,
         });
+      } finally {
+        activeUploads.current.delete(item.localId);
       }
     },
-    [entityId, entitySlug, entityType, galleryQuery, updateQueueItem],
+    [entityId, entitySlug, entityType, galleryQuery, queryClient, updateQueueItem],
   );
 
   const handleSelectedFiles = async (fileList: FileList | File[]) => {
@@ -373,7 +385,7 @@ export function AdminMediaGallery({
                               : 'gold'
                         }
                       >
-                        {item.status}
+                        {item.status === 'uploaded' ? 'Linked' : item.status}
                       </Badge>
                     </div>
                   </div>

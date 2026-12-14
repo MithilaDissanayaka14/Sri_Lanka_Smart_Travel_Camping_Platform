@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   AdminOverviewDto,
+  AdminMediaAssetDto,
   PaginatedResponse,
   AdminDestinationDto,
 } from '@sl-travel/shared-types';
@@ -159,6 +160,7 @@ function renderAdminRoutes(initialEntries: string[], skipInitialRestore = true) 
                   <Route index element={<AdminOverviewPage />} />
                   <Route path="destinations" element={<AdminDestinationsPage />} />
                   <Route path="destinations/new" element={<AdminDestinationFormPage />} />
+                  <Route path="destinations/:id/edit" element={<AdminDestinationFormPage />} />
                   <Route path="submissions" element={<AdminSubmissionsPage />} />
                 </Route>
               </Route>
@@ -258,6 +260,88 @@ describe('Admin Dashboard Security, Navigation & Governance UI', () => {
       await screen.findByText(/Photos & Media Gallery \(Cloudinary Signed Upload\)/i),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Browse Images/i })).toBeInTheDocument();
+  });
+
+  it('keeps failed upload associations visible after creating a destination and retries only linking', async () => {
+    vi.spyOn(authService, 'refreshSession').mockResolvedValue({
+      user: ADMIN_USER,
+      tokens: { accessToken: 'adm-tok', expiresInSeconds: 900 },
+    });
+    vi.spyOn(authService, 'fetchCurrentUser').mockResolvedValue(ADMIN_USER);
+    vi.spyOn(adminService, 'fetchAdminCategories').mockResolvedValue([]);
+    const created = MOCK_DESTINATIONS.items[0]!;
+    const create = vi.spyOn(adminService, 'createAdminDestination').mockResolvedValue(created);
+    vi.spyOn(adminService, 'fetchAdminDestinationById').mockResolvedValue(created);
+    vi.spyOn(mediaService, 'listEntityMedia').mockResolvedValue([]);
+    const sign = vi.spyOn(mediaService, 'requestSignedMediaUpload').mockResolvedValue({
+      cloudName: 'demo-cloud',
+      apiKey: 'demo-key',
+      timestamp: 1700000000,
+      signature: 'sig',
+      folder: 'sl-travel/destinations/sigiriya',
+      resourceType: 'image',
+      allowedFormats: 'jpg,jpeg,png,webp',
+      maxFileBytes: 10485760,
+      uploadUrl: 'https://api.cloudinary.com/v1_1/demo-cloud/image/upload',
+      entityId: created.id,
+      entitySlug: created.slug,
+      entityType: 'DESTINATION',
+    });
+    const receipt = {
+      publicId: 'sl-travel/destinations/sigiriya/recovery',
+      secureUrl: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/recovery.jpg',
+      format: 'jpg',
+      width: 1600,
+      height: 1200,
+      bytes: 420000,
+    };
+    const upload = vi
+      .spyOn(mediaService, 'uploadFileToCloudinaryDirect')
+      .mockResolvedValue(receipt);
+    const associate = vi
+      .spyOn(mediaService, 'associateUploadedAsset')
+      .mockRejectedValueOnce(new Error('Database temporarily unavailable'))
+      .mockResolvedValueOnce({
+        ...receipt,
+        id: 'media-recovered',
+        entityId: created.id,
+        entityType: 'DESTINATION',
+      } as AdminMediaAssetDto);
+    const { container } = renderAdminRoutes(['/admin/destinations/new'], false);
+    await screen.findByRole('button', { name: /Create Destination/i });
+    for (const field of [
+      'slug',
+      'nameEn',
+      'nameSi',
+      'districtEn',
+      'districtSi',
+      'shortDescEn',
+      'shortDescSi',
+    ] as const) {
+      fireEvent.change(container.querySelector(`[name="${field}"]`)!, {
+        target: { value: created[field] },
+      });
+    }
+    fireEvent.change(screen.getByLabelText(/Select gallery images/i), {
+      target: {
+        files: [
+          new File([new Uint8Array([0xff, 0xd8, 0xff])], 'recovery.jpg', { type: 'image/jpeg' }),
+        ],
+      },
+    });
+    await screen.findByText('recovery.jpg');
+    fireEvent.click(screen.getByRole('button', { name: /Create Destination/i }));
+    expect(
+      await screen.findByText(
+        /Image uploaded, but linking failed: Database temporarily unavailable/,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /^Retry$/i }));
+    expect(await screen.findByText('Linked')).toBeInTheDocument();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(sign).toHaveBeenCalledTimes(1);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(associate).toHaveBeenCalledTimes(2);
   });
 
   it('prevents non-ADMIN API media access cleanly when gallery query runs for ADMIN', async () => {

@@ -131,7 +131,6 @@ export class MediaService {
         where: { entityType: dto.entityType, entityId: target.id },
       });
       if (entityCount >= MAX_GALLERY_ITEMS_PER_ENTITY) {
-        await this.cleanupCloudinarySafely(dto.publicId);
         throw new ConflictException(
           `Gallery limit reached (${MAX_GALLERY_ITEMS_PER_ENTITY} assets per record).`,
         );
@@ -140,6 +139,9 @@ export class MediaService {
 
     // Authoritatively verify asset ownership, format, byte size & pixel dimensions from Cloudinary.
     const verified = await this.cloudinaryService.verifyUploadedAsset(dto.publicId, 'image');
+    if (dto.assetId && dto.assetId !== verified.assetId) {
+      throw new BadRequestException('Cloudinary asset ID mismatch.');
+    }
     // Default isPrimary to false so first/new uploads do not silently override primary rules.
     const isPrimary = dto.isPrimary ?? existingForPublicId?.isPrimary ?? false;
 
@@ -162,6 +164,8 @@ export class MediaService {
           record = await tx.mediaAsset.update({
             where: { id: existingForPublicId.id },
             data: {
+              destinationId: dto.entityType === MediaEntityType.DESTINATION ? target.id : null,
+              campingSiteId: dto.entityType === MediaEntityType.CAMPING_SITE ? target.id : null,
               secureUrl: verified.secureUrl,
               format: verified.format,
               width: verified.width,
@@ -235,9 +239,15 @@ export class MediaService {
 
       return toAdminMediaDto(saved);
     } catch (err) {
-      // Avoid leaving newly uploaded Cloudinary assets orphaned when database persistence fails.
-      if (!existingForPublicId) {
-        await this.cleanupCloudinarySafely(verified.publicId);
+      // A concurrent association may have committed this same asset. Never delete an upload
+      // on persistence failure: a timeout can occur after commit and retries must remain safe.
+      if (typeof err === 'object' && err !== null && 'code' in err && err.code === 'P2002') {
+        const linked = await this.prisma.mediaAsset.findUnique({
+          where: { provider_publicId: { provider: 'CLOUDINARY', publicId: dto.publicId } },
+        });
+        if (linked?.entityType === dto.entityType && linked.entityId === target.id) {
+          return toAdminMediaDto(linked);
+        }
       }
       throw err;
     }
@@ -565,14 +575,6 @@ export class MediaService {
     return entityType === MediaEntityType.DESTINATION
       ? `sl-travel/destinations/${slug}`
       : `sl-travel/camping-sites/${slug}`;
-  }
-
-  private async cleanupCloudinarySafely(publicId: string): Promise<void> {
-    try {
-      await this.cloudinaryService.deleteAsset(publicId, 'image');
-    } catch {
-      // Do not mask original persistence failure if cleanup request also fails.
-    }
   }
 
   private async resolveTargetEntity(

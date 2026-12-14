@@ -34,7 +34,6 @@ export interface HomeCopy {
     description: string;
     primaryCta: string;
     secondaryCta: string;
-    skipIntro: string;
     scrollHint: string;
     interactiveLabel: string;
     staticNotice: string;
@@ -210,7 +209,6 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
         'Explore breathtaking landscapes, unforgettable adventures, and the hidden beauty of the Pearl of the Indian Ocean.',
       primaryCta: 'Explore Destinations',
       secondaryCta: 'Discover Our Story',
-      skipIntro: 'Skip Intro',
       scrollHint: 'Scroll to travel across the island',
       interactiveLabel: '3D Journey',
       staticNotice: 'Static scenic view active for reduced motion or lightweight mode.',
@@ -399,7 +397,6 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
         'විස්මිත භූ දර්ශන, අමතක නොවන ත්‍රාසජනක ගමන් සහ ඉන්දියන් සාගරයේ මුතු ඇටයේ සැඟවුණු සුන්දරත්වය ගවේෂණය කරන්න.',
       primaryCta: 'ගමනාන්ත ගවේෂණය',
       secondaryCta: 'අපේ කතාව දැනගන්න',
-      skipIntro: 'හැඳින්වීම මඟහරින්න',
       scrollHint: 'දිවයින හරහා ගමන් කිරීමට පහළට යන්න',
       interactiveLabel: '3D චාරිකාව',
       staticNotice: 'අඩු චලන හෝ සැහැල්ලු ප්‍රකාරය සඳහා ස්ථිතික දර්ශනය සක්‍රියයි.',

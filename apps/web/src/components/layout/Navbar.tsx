@@ -55,10 +55,11 @@ export function Navbar() {
 
   const navLinks = [
     { to: '/', label: copy.nav.home },
-    { to: '/explore', label: copy.nav.destinations },
-    { to: '/camping', label: copy.nav.experiences },
-    { to: '/about', label: copy.nav.aboutUs },
-    { to: '/contact', label: copy.nav.contact },
+    { to: '/destinations', label: copy.nav.explore },
+    { to: '/camping', label: copy.nav.camping },
+    { to: '/routes', label: copy.nav.routes },
+    { to: '/planner', label: copy.nav.aiPlanner },
+    { to: '/map', label: copy.nav.map },
   ];
 
   const handleGlobalSearch = () => {
@@ -71,7 +72,7 @@ export function Navbar() {
         return;
       }
     }
-    navigate('/explore');
+    navigate('/destinations');
   };
 
   const handleLogout = async () => {
@@ -93,14 +94,15 @@ export function Navbar() {
         {/* Left: Platform Identity */}
         <Link
           to="/"
+          aria-label={copy.brandName}
           onClick={closeMenus}
-          className="flex shrink-0 items-center gap-2.5 rounded-lg py-1 pr-2 text-white transition-opacity hover:opacity-90"
+          className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 pr-2 text-warm-white transition-opacity hover:opacity-90"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/14 text-gold ring-1 ring-white/25 backdrop-blur-xs">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-nature text-white shadow-xs ring-1 ring-white/20">
             <Compass className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div className="flex flex-col leading-tight">
-            <span className="font-heading text-sm font-bold tracking-tight sm:text-base">
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate font-heading text-sm font-bold tracking-tight sm:text-base">
               {copy.brandName}
             </span>
             <span className="hidden text-[10px] tracking-wide text-white/75 xl:block">
@@ -130,8 +132,7 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Right: Search, Preferences, Account & Plan Your Trip CTA */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={handleGlobalSearch}
@@ -157,7 +158,7 @@ export function Navbar() {
             className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/18 bg-white/8 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
           >
             <Globe className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-            <span className="hidden sm:inline">{language === 'en' ? 'EN / සිං' : 'සිං / EN'}</span>
+            <span className="whitespace-nowrap">{language === 'en' ? 'EN / සිං' : 'සිං / EN'}</span>
           </button>
 
           <button

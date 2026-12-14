@@ -166,7 +166,7 @@ function renderHome(initialEntries: string[] = ['/']) {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route
-                path="/explore"
+                path="/destinations"
                 element={
                   <FeaturePlaceholderPage
                     title="Explore Destinations"
@@ -224,6 +224,17 @@ describe('HomePage (API-backed)', () => {
     expect(screen.getByText(/Price not verified/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Authentic photograph pending upload/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/External live feeds are not configured yet/i)).toBeInTheDocument();
+  });
+
+  it('renders the associated primary Cloudinary image returned for a destination', async () => {
+    const image = MOCK_HOME_EN.mapPreview.markers[1]!.primaryImage!;
+    vi.spyOn(homeService, 'fetchHomePagePayload').mockResolvedValue({
+      ...MOCK_HOME_EN,
+      popularDestinations: [{ ...MOCK_HOME_EN.popularDestinations[0]!, primaryImage: image }],
+    });
+    renderHome();
+    const photo = await screen.findByRole('img', { name: image.altText });
+    expect(photo).toHaveAttribute('src', image.url);
   });
 
   it('queries backend search suggestions and navigates with query parameters', async () => {

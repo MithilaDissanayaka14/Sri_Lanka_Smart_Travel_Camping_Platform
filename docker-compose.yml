@@ -9,7 +9,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sltravel_local_dev_pw}
       POSTGRES_DB: ${POSTGRES_DB:-sl_travel}
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      # Keep the host port separate from a native PostgreSQL installation on 5432.
+      - '${POSTGRES_PORT:-5433}:5432'
     volumes:
       - sl_travel_postgres_data:/var/lib/postgresql/data
       - ./infrastructure/docker/postgres/init:/docker-entrypoint-initdb.d:ro
