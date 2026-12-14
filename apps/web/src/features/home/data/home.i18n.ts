@@ -5,6 +5,11 @@ export interface HomeCopy {
   brandTagline: string;
   nav: {
     home: string;
+    destinations: string;
+    experiences: string;
+    aboutUs: string;
+    contact: string;
+    planTrip: string;
     explore: string;
     camping: string;
     routes: string;
@@ -29,6 +34,7 @@ export interface HomeCopy {
     description: string;
     primaryCta: string;
     secondaryCta: string;
+    skipIntro: string;
     scrollHint: string;
     interactiveLabel: string;
     staticNotice: string;
@@ -174,6 +180,11 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
     brandTagline: 'Travel & Camping Intelligence',
     nav: {
       home: 'Home',
+      destinations: 'Destinations',
+      experiences: 'Experiences',
+      aboutUs: 'About Us',
+      contact: 'Contact',
+      planTrip: 'Plan Your Trip',
       explore: 'Explore',
       camping: 'Camping',
       routes: 'Routes',
@@ -193,12 +204,13 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       menuClose: 'Close navigation menu',
     },
     hero: {
-      eyebrow: 'Sri Lanka Travel & Camping Intelligence',
-      heading: 'Explore Sri Lanka. Travel Smarter.',
+      eyebrow: 'Discover the Beauty of',
+      heading: 'Sri Lanka',
       description:
-        'Discover destinations, explore verified camping guidance, plan intelligent routes and create journeys across Sri Lanka.',
+        'Explore breathtaking landscapes, unforgettable adventures, and the hidden beauty of the Pearl of the Indian Ocean.',
       primaryCta: 'Explore Destinations',
-      secondaryCta: 'Plan Your Trip',
+      secondaryCta: 'Discover Our Story',
+      skipIntro: 'Skip Intro',
       scrollHint: 'Scroll to travel across the island',
       interactiveLabel: '3D Journey',
       staticNotice: 'Static scenic view active for reduced motion or lightweight mode.',
@@ -357,6 +369,11 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
     brandTagline: 'සංචාරක සහ කඳවුරු බැඳීමේ තොරතුරු',
     nav: {
       home: 'මුල් පිටුව',
+      destinations: 'ගමනාන්ත',
+      experiences: 'අත්දැකීම්',
+      aboutUs: 'අප ගැන',
+      contact: 'සම්බන්ධ වන්න',
+      planTrip: 'චාරිකාව සැලසුම් කරන්න',
       explore: 'ගවේෂණය',
       camping: 'කඳවුරු බැඳීම',
       routes: 'මාර්ග',
@@ -376,12 +393,13 @@ export const HOME_COPY: Record<SupportedLanguage, HomeCopy> = {
       menuClose: 'මෙනුව වසන්න',
     },
     hero: {
-      eyebrow: 'ශ්‍රී ලංකා සංචාරක සහ කඳවුරු බැඳීමේ වේදිකාව',
-      heading: 'ශ්‍රී ලංකාව ගවේෂණය කරන්න. බුද්ධිමත්ව ගමන් කරන්න.',
+      eyebrow: 'සොබා සුන්දරත්වය විඳගන්න',
+      heading: 'Sri Lanka',
       description:
-        'ගමනාන්ත සොයා ගන්න, අනුමත කඳවුරු තොරතුරු පරීක්ෂා කරන්න, බුද්ධිමත් මාර්ග සැලසුම් කර ඔබේ ශ්‍රී ලංකා චාරිකාව ගොඩනඟන්න.',
+        'විස්මිත භූ දර්ශන, අමතක නොවන ත්‍රාසජනක ගමන් සහ ඉන්දියන් සාගරයේ මුතු ඇටයේ සැඟවුණු සුන්දරත්වය ගවේෂණය කරන්න.',
       primaryCta: 'ගමනාන්ත ගවේෂණය',
-      secondaryCta: 'චාරිකාව සැලසුම් කරන්න',
+      secondaryCta: 'අපේ කතාව දැනගන්න',
+      skipIntro: 'හැඳින්වීම මඟහරින්න',
       scrollHint: 'දිවයින හරහා ගමන් කිරීමට පහළට යන්න',
       interactiveLabel: '3D චාරිකාව',
       staticNotice: 'අඩු චලන හෝ සැහැල්ලු ප්‍රකාරය සඳහා ස්ථිතික දර්ශනය සක්‍රියයි.',

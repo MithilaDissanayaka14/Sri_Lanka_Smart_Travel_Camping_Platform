@@ -212,9 +212,8 @@ describe('HomePage (API-backed)', () => {
 
     renderHome();
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: /Explore Sri Lanka\. Travel Smarter\./i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Sri Lanka$/i })).toBeInTheDocument();
+    expect(screen.getByText(/Discover the Beauty of/i)).toBeInTheDocument();
 
     expect(
       await screen.findByRole('heading', { level: 3, name: 'Sigiriya Rock Fortress' }),
@@ -334,14 +333,9 @@ describe('HomePage (API-backed)', () => {
 
     renderHome();
 
-    fireEvent.click(screen.getByRole('button', { name: /02 · Sigiriya/i }));
-    expect(screen.getByText(/02\/05/)).toBeInTheDocument();
-
     const langButton = screen.getByRole('button', { name: /Switch language/i });
     fireEvent.click(langButton);
-    expect(
-      screen.getByRole('heading', { level: 1, name: /ශ්‍රී ලංකාව ගවේෂණය කරන්න/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/සොබා සුන්දරත්වය විඳගන්න/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /අඳුරු තේමාවට මාරු වන්න/i }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);

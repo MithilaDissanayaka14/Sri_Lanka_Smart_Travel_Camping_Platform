@@ -1,139 +1,209 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Compass, MapPin, Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Play } from 'lucide-react';
 import { Link } from 'react-router';
-import { HERO_CHAPTERS, HERO_FALLBACK_IMAGE } from '@/features/home/data/home.data';
+import { HERO_PUBLIC_IMAGE, INTRO_VIDEO_SRC } from '@/features/home/data/home.data';
 import { HOME_COPY } from '@/features/home/data/home.i18n';
 import { useLanguage } from '@/hooks/useLanguage';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/utils/cn';
 
-const LazyHeroThreeScene = lazy(() => import('@/features/home/components/HeroThreeScene'));
+type IntroStage = 'playing' | 'fading' | 'hero';
 
-function supportsWebGL(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return false;
-  }
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(
-      window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')),
-    );
-  } catch {
-    return false;
-  }
-}
-
-function isLowSpecDevice(): boolean {
-  if (typeof navigator === 'undefined') {
-    return false;
-  }
-  const navWithMem = navigator as Navigator & { deviceMemory?: number };
-  if (typeof navWithMem.deviceMemory === 'number' && navWithMem.deviceMemory < 2) {
-    return true;
-  }
-  return false;
-}
+const FADE_DURATION_MS = 650;
 
 export function HeroSection() {
   const { language } = useLanguage();
   const copy = HOME_COPY[language];
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const [activeChapter, setActiveChapter] = useState(0);
-  const [threeReady, setThreeReady] = useState(false);
-  const [threeFailed, setThreeFailed] = useState(false);
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const completedRef = useRef(prefersReducedMotion);
+  const fadeTimerRef = useRef<number | null>(null);
+
+  const [introStage, setIntroStage] = useState<IntroStage>(
+    prefersReducedMotion ? 'hero' : 'playing',
   );
 
-  const canRender3D = useMemo(
-    () => !prefersReducedMotion && !isLowSpecDevice() && supportsWebGL(),
-    [prefersReducedMotion],
-  );
+  const revealHero = useCallback((immediate = false) => {
+    if (completedRef.current) {
+      return;
+    }
+    completedRef.current = true;
+
+    const video = videoRef.current;
+    if (video && typeof video.pause === 'function') {
+      try {
+        video.pause();
+      } catch {
+        // Ignore pause errors if video is not active
+      }
+    }
+
+    if (immediate) {
+      setIntroStage('hero');
+      return;
+    }
+
+    setIntroStage('fading');
+    fadeTimerRef.current = window.setTimeout(() => {
+      setIntroStage('hero');
+    }, FADE_DURATION_MS);
+  }, []);
 
   useEffect(() => {
-    const onResize = () => setIsMobileViewport(window.innerWidth < 768);
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+    if (prefersReducedMotion) {
+      completedRef.current = true;
+      return;
+    }
+
+    if (completedRef.current || introStage !== 'playing') {
+      return;
+    }
+
+    const video = videoRef.current;
+    if (!video || typeof video.play !== 'function') {
+      queueMicrotask(() => revealHero(true));
+      return;
+    }
+
+    video.muted = true;
+    try {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          // Reveal Hero gracefully if browser blocks autoplay
+          revealHero(true);
+        });
+      }
+    } catch {
+      queueMicrotask(() => revealHero(true));
+    }
+  }, [introStage, prefersReducedMotion, revealHero]);
+
+  useEffect(() => {
+    return () => {
+      if (fadeTimerRef.current !== null) {
+        window.clearTimeout(fadeTimerRef.current);
+      }
+    };
   }, []);
 
-  const handleChapterProgress = useCallback((idx: number) => {
-    setActiveChapter(idx);
-  }, []);
-
-  const currentChapter = HERO_CHAPTERS[activeChapter] ?? HERO_CHAPTERS[0]!;
-  const showThreeScene = canRender3D && !threeFailed && !prefersReducedMotion;
+  const effectiveStage: IntroStage = prefersReducedMotion ? 'hero' : introStage;
+  const heroVisible = effectiveStage === 'fading' || effectiveStage === 'hero';
+  const showIntroOverlay = effectiveStage !== 'hero';
+  const useScriptHeading = copy.hero.heading === 'Sri Lanka';
 
   return (
-    <section
-      aria-label="Hero journey across Sri Lanka"
-      className="relative flex min-h-[580px] w-full items-end overflow-hidden bg-forest-deep pt-20 pb-20 sm:min-h-[650px] lg:min-h-[88vh] lg:items-center lg:pb-24"
-    >
-      {/* Static high-craft fallback / initial immediate paint layer */}
-      <div
-        className={cn(
-          'absolute inset-0 transition-opacity duration-700',
-          showThreeScene && threeReady ? 'opacity-0 pointer-events-none' : 'opacity-100',
-        )}
-      >
-        <img
-          src={HERO_FALLBACK_IMAGE}
-          alt="Golden hour light over Sri Lanka's misty emerald central highlands"
-          fetchPriority="high"
-          className="h-full w-full object-cover object-center"
-        />
-      </div>
-
-      {/* Lazy-loaded continuous 3D world */}
-      {showThreeScene ? (
+    <>
+      {/* PHASE 1: Fullscreen Cinematic Intro (auto-plays muted once per visit, skips cleanly on end/error/reduced-motion) */}
+      {showIntroOverlay ? (
         <div
+          data-testid="hero-intro-overlay"
+          aria-label="Sri Lanka cinematic introduction"
           className={cn(
-            'absolute inset-0 transition-opacity duration-700',
-            threeReady ? 'opacity-100' : 'opacity-0',
+            'fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-black transition-opacity duration-700',
+            introStage === 'fading' ? 'pointer-events-none opacity-0' : 'opacity-100',
           )}
         >
-          <Suspense fallback={null}>
-            <LazyHeroThreeScene
-              activeChapterIndex={activeChapter}
-              lightweight={isMobileViewport}
-              onChapterProgress={handleChapterProgress}
-              onReady={() => setThreeReady(true)}
-              onError={() => setThreeFailed(true)}
-            />
-          </Suspense>
+          <video
+            ref={videoRef}
+            src={INTRO_VIDEO_SRC}
+            autoPlay
+            muted
+            playsInline
+            preload="metadata"
+            onEnded={() => revealHero(false)}
+            onError={() => revealHero(true)}
+            className="h-full w-full object-cover"
+          />
+
+          <button
+            type="button"
+            onClick={() => revealHero(false)}
+            className="absolute right-6 bottom-6 z-10 inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/30 bg-black/40 px-4 py-2 text-xs font-medium tracking-wide text-white/90 backdrop-blur-md transition-colors hover:bg-black/65 hover:text-white sm:right-8 sm:bottom-8"
+          >
+            <span>{copy.hero.skipIntro}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       ) : null}
 
-      {/* Golden-hour atmospheric scrim ensuring legible foreground copy */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-forest-deep/90 via-forest-deep/60 to-forest-deep/20"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-forest-deep/75 to-transparent"
-      />
+      {/* PHASE 2: Sigiriya Golden-Hour Main Hero */}
+      <section
+        aria-label="Discover the beauty of Sri Lanka"
+        className="relative flex min-h-[600px] w-full items-center overflow-hidden bg-[#06131c] pt-28 pb-20 sm:min-h-[680px] lg:min-h-[92vh] lg:pt-32 lg:pb-24"
+      >
+        {/* Background Sigiriya Photograph (preloaded from /hero%20section.png) */}
+        <div
+          className={cn(
+            'absolute inset-0 transition-opacity duration-700',
+            heroVisible ? 'opacity-100' : 'opacity-0',
+          )}
+        >
+          <img
+            src={HERO_PUBLIC_IMAGE}
+            alt="Golden hour sunlight over Sigiriya Rock Fortress rising from lush Sri Lankan jungle canopy"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[72%_42%] sm:object-[68%_45%] lg:object-center"
+          />
+        </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-end gap-10 lg:grid-cols-12">
-          <div className="max-w-2xl lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-forest-deep/65 px-3.5 py-1 text-xs font-semibold tracking-wide text-gold backdrop-blur-md">
-              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{copy.hero.eyebrow}</span>
-            </span>
+        {/* Subtle left-side scrim preserving Sigiriya sunlight & colors while guaranteeing legible white typography */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#051118]/80 via-[#051118]/36 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#051118]/65 to-transparent"
+        />
 
-            <h1 className="mt-5 font-heading text-4xl leading-[1.12] font-extrabold tracking-tight text-warm-white sm:text-5xl lg:text-6xl">
+        {/* Foreground Left-Aligned Composition */}
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <p
+              className={cn(
+                'font-sans text-xs font-medium tracking-[0.26em] text-white/95 uppercase sm:text-base lg:text-[20px]',
+                heroVisible && 'hero-stagger',
+              )}
+              style={{ animationDelay: '100ms' }}
+            >
+              {copy.hero.eyebrow}
+            </p>
+
+            <h1
+              className={cn(
+                'mt-1 text-white drop-shadow-[0_6px_26px_rgba(0,0,0,0.45)]',
+                useScriptHeading
+                  ? 'font-script -mt-1 text-[68px] leading-[0.9] font-normal sm:-mt-2 sm:text-[98px] lg:text-[128px]'
+                  : 'font-heading text-5xl leading-tight font-bold sm:text-7xl lg:text-8xl',
+                heroVisible && 'hero-stagger',
+              )}
+              style={{ animationDelay: '220ms' }}
+            >
               {copy.hero.heading}
             </h1>
 
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-sage/95 sm:text-lg">
+            <p
+              className={cn(
+                'mt-4 max-w-[450px] font-sans text-[15px] leading-relaxed font-normal text-white/90 sm:mt-5 sm:text-[17px]',
+                heroVisible && 'hero-stagger',
+              )}
+              style={{ animationDelay: '340ms' }}
+            >
               {copy.hero.description}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div
+              className={cn(
+                'mt-8 flex flex-col items-stretch gap-3.5 sm:flex-row sm:flex-wrap sm:items-center',
+                heroVisible && 'hero-stagger',
+              )}
+              style={{ animationDelay: '460ms' }}
+            >
               <Link
                 to="/explore"
-                className="group inline-flex items-center gap-2 rounded-xl bg-nature px-5 py-3 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-nature-dark sm:text-base"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#F5B731] px-7 py-3.5 text-sm font-semibold text-[#111C14] shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#ffca4f] sm:text-[15px]"
               >
                 <span>{copy.hero.primaryCta}</span>
                 <ArrowRight
@@ -143,68 +213,16 @@ export function HeroSection() {
               </Link>
 
               <Link
-                to="/planner"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/12 px-5 py-3 text-sm font-semibold text-warm-white backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/20 sm:text-base"
+                to="/about"
+                className="inline-flex items-center justify-center gap-2.5 rounded-full border border-white/80 bg-white/8 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/18 sm:text-[15px]"
               >
-                <Sparkles className="h-4 w-4 text-gold" aria-hidden="true" />
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                 <span>{copy.hero.secondaryCta}</span>
               </Link>
             </div>
-
-            {!showThreeScene ? (
-              <p className="mt-4 text-xs text-sage/80">{copy.hero.staticNotice}</p>
-            ) : null}
-          </div>
-
-          {/* Interactive 3D scene chapter readout & selector */}
-          <div className="lg:col-span-5 lg:justify-self-end">
-            <div className="rounded-2xl border border-white/15 bg-forest-deep/70 p-4 text-warm-white shadow-xl backdrop-blur-md sm:p-5">
-              <div className="flex items-center justify-between gap-2 text-xs font-medium text-gold">
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{currentChapter.region[language]}</span>
-                </span>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-sage">
-                  {copy.hero.interactiveLabel} • 0{currentChapter.order}/05
-                </span>
-              </div>
-
-              <p className="mt-2 font-heading text-lg font-bold text-white">
-                {currentChapter.title[language]}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-sage/90 sm:text-sm">
-                {currentChapter.caption[language]}
-              </p>
-
-              <div
-                role="group"
-                aria-label="3D journey waypoints"
-                className="mt-4 flex flex-wrap gap-1.5"
-              >
-                {HERO_CHAPTERS.map((chapter, index) => {
-                  const active = index === activeChapter;
-                  return (
-                    <button
-                      key={chapter.id}
-                      type="button"
-                      onClick={() => setActiveChapter(index)}
-                      aria-pressed={active}
-                      className={cn(
-                        'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                        active
-                          ? 'bg-gold text-forest-deep'
-                          : 'bg-white/10 text-warm-white/85 hover:bg-white/20',
-                      )}
-                    >
-                      0{chapter.order} · {chapter.title[language].split(' ')[0]}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
