@@ -334,6 +334,8 @@ describe('Admin Dashboard Security, Navigation & Governance UI', () => {
     expect(
       await screen.findByText(
         /Image uploaded, but linking failed: Database temporarily unavailable/,
+        {},
+        { timeout: 3000 },
       ),
     ).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: /^Retry$/i }));

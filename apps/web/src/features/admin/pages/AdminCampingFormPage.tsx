@@ -260,6 +260,7 @@ export function AdminCampingFormPage() {
         navigate('/admin/camping-sites');
       } else {
         const created = await mutations.create.mutateAsync(payload);
+        queryClient.setQueryData(['admin', 'camping-sites', 'detail', created.id], created);
         const nextQueue = queuedMedia.map((item) => ({ ...item }));
         if (queuedMedia.length > 0) {
           let hadUploadError = false;
