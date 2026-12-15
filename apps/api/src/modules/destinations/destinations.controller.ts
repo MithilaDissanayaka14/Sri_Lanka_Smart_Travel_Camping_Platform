@@ -1,6 +1,10 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import type { DestinationCardDto, PublicMediaSummary } from '@sl-travel/shared-types';
+import type {
+  DestinationCardDto,
+  DestinationDetailsDto,
+  PublicMediaSummary,
+} from '@sl-travel/shared-types';
 import { Public } from '@/common/decorators/public.decorator';
 import { LanguageQueryDto } from '@/common/dto/language-query.dto';
 import { DestinationsService } from '@/modules/destinations/destinations.service';
@@ -33,5 +37,19 @@ export class DestinationsController {
     @Query() query: LanguageQueryDto,
   ): Promise<PublicMediaSummary[]> {
     return this.destinationsService.findPublicMediaGalleryBySlug(slug, query.lang ?? 'en');
+  }
+
+  @Public()
+  @Get(':slug')
+  @ApiOperation({ summary: 'Get an approved active public destination profile; no coordinates' })
+  @ApiQuery({ name: 'lang', required: false, enum: ['en', 'si'] })
+  @ApiOkResponse({
+    description: 'ApiSuccessResponse<DestinationDetailsDto>; generic 404 for hidden/missing slugs',
+  })
+  public getDetails(
+    @Param('slug') slug: string,
+    @Query() query: LanguageQueryDto,
+  ): Promise<DestinationDetailsDto> {
+    return this.destinationsService.findPublicDetails(slug, query.lang ?? 'en');
   }
 }

@@ -121,6 +121,13 @@ export interface DestinationCardDto {
   detailRoute: string;
 }
 
+/** Approved public profile. Coordinates and unsupported practical facts are omitted. */
+export interface DestinationDetailsDto extends DestinationCardDto {
+  updatedAt: string;
+  sourceUrl: string | null;
+  gallery: PublicMediaSummary[];
+}
+
 export interface CampingSiteCardDto {
   id: string;
   slug: string;
