@@ -134,6 +134,7 @@ export function useAdminCampingDetailQuery(id?: string) {
 export function useAdminCampingMutations() {
   const qc = useQueryClient();
   const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['camping-explorer'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'camping-sites'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'overview'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
@@ -177,6 +178,7 @@ export function useAdminSubmissionsQuery(filters: AdminSubmissionFilters) {
 export function useAdminSubmissionMutations() {
   const qc = useQueryClient();
   const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['camping-explorer'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'submissions'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'destinations'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'camping-sites'] });
@@ -355,6 +357,7 @@ export function useEntityMediaQuery(entityType: MediaEntityKind, entityId?: stri
 export function useAdminMediaMutations(entityType: MediaEntityKind, entityId?: string) {
   const qc = useQueryClient();
   const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['camping-explorer'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'media', entityType, entityId] });
     void qc.invalidateQueries({ queryKey: ['admin', 'destinations'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'camping-sites'] });

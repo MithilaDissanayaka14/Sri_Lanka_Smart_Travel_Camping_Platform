@@ -6,11 +6,35 @@ import { Public } from '@/common/decorators/public.decorator';
 import { LanguageQueryDto } from '@/common/dto/language-query.dto';
 import { CampingService } from '@/modules/camping/camping.service';
 import { FeaturedCampingQueryDto } from '@/modules/camping/dto/featured-camping-query.dto';
+import { CampingListingService } from './camping-listing.service';
+import { ListCampingQueryDto } from './dto/list-camping-query.dto';
 
 @ApiTags('Camping')
 @Controller('camping-sites')
 export class CampingController {
-  constructor(private readonly campingService: CampingService) {}
+  constructor(
+    private readonly campingService: CampingService,
+    private readonly listing: CampingListingService,
+  ) {}
+
+  @Public()
+  @Get()
+  @ApiQuery({ name: 'lang', required: false, enum: ['en', 'si'] })
+  @ApiOperation({
+    summary: 'Search approved active public camping sites; district/type/status OR, facilities AND',
+  })
+  @ApiOkResponse({ description: 'ApiSuccessResponse with PaginatedResponse<CampingListingItem>' })
+  list(@Query() query: ListCampingQueryDto) {
+    return this.listing.list(query);
+  }
+
+  @Public()
+  @Get('filters')
+  @ApiQuery({ name: 'lang', required: false, enum: ['en', 'si'] })
+  @ApiOperation({ summary: 'Public camping filter catalogue from approved content' })
+  filters(@Query() query: LanguageQueryDto) {
+    return this.listing.filters(query.lang ?? 'en');
+  }
 
   @Public()
   @Get('featured')

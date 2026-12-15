@@ -1,3 +1,4 @@
+import { CampingExplorerPage } from '@/features/camping-explorer/CampingExplorerPage';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { MainLayout } from '@/app/layouts/MainLayout';
 import { AdminLayout } from '@/features/admin/components/AdminLayout';
@@ -56,15 +57,7 @@ export function AppRouter() {
           <Route index element={<HomePage />} />
           <Route path="destinations" element={<DestinationsPage />} />
           <Route path="explore" element={<LegacyExploreRedirect />} />
-          <Route
-            path="camping"
-            element={
-              <FeaturePlaceholderPage
-                title="Camping Explorer"
-                description="Full camping site discovery, permit requirements, facilities, and verified pricing status will be implemented on this screen."
-              />
-            }
-          />
+          <Route path="camping" element={<CampingExplorerPage />} />
           <Route
             path="routes"
             element={
