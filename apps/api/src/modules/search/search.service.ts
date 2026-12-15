@@ -66,7 +66,7 @@ export class SearchService {
           name: lang === 'si' ? dest.nameSi : dest.nameEn,
           district: lang === 'si' ? dest.districtSi : dest.districtEn,
           verificationStatus: dest.verificationStatus,
-          detailRoute: `/explore?place=${dest.slug}`,
+          detailRoute: `/destinations/${encodeURIComponent(dest.slug)}`,
         });
       }
     }

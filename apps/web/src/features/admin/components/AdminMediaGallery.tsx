@@ -134,6 +134,10 @@ export function AdminMediaGallery({
         );
         await galleryQuery.refetch();
         void queryClient.invalidateQueries({ queryKey: ['home'] });
+        if (entityType === 'DESTINATION')
+          void queryClient.invalidateQueries({ queryKey: ['destination-details'] });
+        if (entityType === 'CAMPING_SITE')
+          void queryClient.invalidateQueries({ queryKey: ['camping-explorer'] });
         setFeedback(`Uploaded "${item.file.name}" to Cloudinary and saved gallery metadata.`);
       } catch (err) {
         updateQueueItem(item.localId, {

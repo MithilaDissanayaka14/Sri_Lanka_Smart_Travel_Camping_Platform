@@ -1,3 +1,4 @@
+import { CampingExplorerPage } from '@/features/camping-explorer/CampingExplorerPage';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { MainLayout } from '@/app/layouts/MainLayout';
 import { AdminLayout } from '@/features/admin/components/AdminLayout';
@@ -19,8 +20,11 @@ import { AdminRoute, ProtectedRoute } from '@/features/auth/components/RouteGuar
 import { AccountPage } from '@/features/auth/pages/AccountPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { RegisterPage } from '@/features/auth/pages/RegisterPage';
-import { DestinationsPage } from '@/features/destinations/DestinationsPage';
-import { LegacyExploreRedirect } from '@/features/destinations/LegacyExploreRedirect';
+import {
+  DestinationDiscoveryRoute,
+  LegacyExploreRedirect,
+} from '@/features/destinations/LegacyExploreRedirect';
+import { DestinationDetailsPage } from '@/features/destination-details/DestinationDetailsPage';
 import { FeaturePlaceholderPage } from '@/features/home/FeaturePlaceholderPage';
 import { HomePage } from '@/features/home/HomePage';
 
@@ -54,17 +58,10 @@ export function AppRouter() {
 
         <Route element={<MainLayout />}>
           <Route index element={<HomePage />} />
-          <Route path="destinations" element={<DestinationsPage />} />
+          <Route path="destinations" element={<DestinationDiscoveryRoute />} />
+          <Route path="destinations/:slug" element={<DestinationDetailsPage />} />
           <Route path="explore" element={<LegacyExploreRedirect />} />
-          <Route
-            path="camping"
-            element={
-              <FeaturePlaceholderPage
-                title="Camping Explorer"
-                description="Full camping site discovery, permit requirements, facilities, and verified pricing status will be implemented on this screen."
-              />
-            }
-          />
+          <Route path="camping" element={<CampingExplorerPage />} />
           <Route
             path="routes"
             element={

@@ -17,6 +17,7 @@ function renderPage(url = '/destinations', withLayout = false) {
   const routes = [
     { path: '/destinations', element: <DestinationsPage /> },
     { path: '/explore', element: <LegacyExploreRedirect /> },
+    { path: '/destinations/:slug', element: <h1>Destination Details</h1> },
   ];
   const router = createMemoryRouter(
     withLayout ? [{ element: <MainLayout />, children: routes }] : routes,
@@ -198,14 +199,14 @@ describe('Explore Destinations discovery', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('Ella');
   });
 
-  it('keeps the agreed detail link, explains the pending handoff and returns to the discovery state', async () => {
+  it('opens canonical details and retains the discovery state in history', async () => {
     const router = renderPage('/destinations?q=Ella&view=list');
     const details = await screen.findByRole('link', { name: 'View Details: Ella' });
-    expect(details).toHaveAttribute('href', '/explore?place=ella');
+    expect(details).toHaveAttribute('href', '/destinations/ella');
     fireEvent.click(details);
-    await screen.findByText('Destination Details is being prepared by the team.');
-    expect(router.state.location.pathname).toBe('/destinations');
-    fireEvent.click(screen.getByRole('link', { name: 'Back to results' }));
+    await screen.findByRole('heading', { name: 'Destination Details' });
+    expect(router.state.location.pathname).toBe('/destinations/ella');
+    await act(() => router.navigate(-1));
     await waitFor(() => expect(router.state.location.search).toBe('?q=Ella&view=list'));
   });
 

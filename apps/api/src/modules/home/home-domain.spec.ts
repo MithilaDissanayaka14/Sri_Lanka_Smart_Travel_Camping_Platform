@@ -100,8 +100,13 @@ describe('Home Page domain services', () => {
         },
         include: {
           media: {
-            where: { moderationStatus: 'APPROVED' },
-            orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+            where: {
+              moderationStatus: 'APPROVED',
+              resourceType: 'IMAGE',
+              entityType: 'DESTINATION',
+            },
+            orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+            take: 24,
           },
         },
       }),

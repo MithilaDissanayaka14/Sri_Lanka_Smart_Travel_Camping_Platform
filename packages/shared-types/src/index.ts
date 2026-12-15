@@ -121,6 +121,13 @@ export interface DestinationCardDto {
   detailRoute: string;
 }
 
+/** Approved public profile. Coordinates and unsupported practical facts are omitted. */
+export interface DestinationDetailsDto extends DestinationCardDto {
+  updatedAt: string;
+  sourceUrl: string | null;
+  gallery: PublicMediaSummary[];
+}
+
 export interface CampingSiteCardDto {
   id: string;
   slug: string;
@@ -141,6 +148,30 @@ export interface CampingSiteCardDto {
   lastVerifiedAt: string | null;
   primaryImage: PublicMediaSummary | null;
   detailRoute: string;
+}
+
+/** Public Screen 04 summary: price is omitted until a pricing basis is modelled. */
+export type CampingListingItem = Omit<
+  CampingSiteCardDto,
+  'priceAmount' | 'priceCurrency' | 'priceDisplay'
+> & { updatedAt: string };
+export type CampingSort = 'name-asc' | 'name-desc' | 'updated';
+export interface CampingListingQuery {
+  q?: string;
+  district?: string[];
+  type?: CampingCategoryType[];
+  facility?: string[];
+  status?: VerificationStatus[];
+  sort?: CampingSort;
+  page?: number;
+  limit?: number;
+  lang?: SupportedLanguage;
+}
+export interface CampingFilterCatalogue {
+  districts: { value: string; label: string }[];
+  facilities: string[];
+  types: CampingCategoryType[];
+  statuses: VerificationStatus[];
 }
 
 export interface MapMarkerDto {

@@ -93,7 +93,7 @@ export const fixtureDataSource: DestinationDataSource = {
         lastVerifiedAt: null,
         visitingGuidance: null,
         primaryImage: null,
-        detailRoute: `/explore?place=${encodeURIComponent(record.slug)}`,
+        detailRoute: `/destinations/${encodeURIComponent(record.slug)}`,
       }));
     return {
       items,

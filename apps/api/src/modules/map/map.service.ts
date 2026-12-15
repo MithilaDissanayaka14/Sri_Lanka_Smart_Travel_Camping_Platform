@@ -121,7 +121,7 @@ export class MapService {
           coordinatePrecision: dest.coordinatePrecision,
           verificationStatus: dest.verificationStatus,
           primaryImage: pickPrimaryPublicMedia(dest.media, lang),
-          detailRoute: `/explore?place=${dest.slug}`,
+          detailRoute: `/destinations/${encodeURIComponent(dest.slug)}`,
         });
       }
     }
