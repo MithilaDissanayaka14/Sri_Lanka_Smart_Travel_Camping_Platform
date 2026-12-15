@@ -1,6 +1,7 @@
 import heroSriLankaMistImg from '@/assets/images/hero-sri-lanka-mist.jpg';
 import type { CampingCategoryDefinition, HeroChapter } from '@/features/home/types/home.types';
 
+export const HERO_PUBLIC_IMAGE = '/hero%20section.png';
 export const HERO_FALLBACK_IMAGE = heroSriLankaMistImg;
 
 export const HERO_CHAPTERS: HeroChapter[] = [

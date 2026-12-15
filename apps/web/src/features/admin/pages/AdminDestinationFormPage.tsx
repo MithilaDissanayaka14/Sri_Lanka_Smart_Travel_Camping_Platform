@@ -185,6 +185,7 @@ export function AdminDestinationFormPage() {
         navigate('/admin/destinations');
       } else {
         const created = await mutations.create.mutateAsync(payload);
+        queryClient.setQueryData(['admin', 'destinations', 'detail', created.id], created);
         // Retain upload receipts and errors if the edit route remounts after creation.
         const nextQueue = queuedMedia.map((item) => ({ ...item }));
         if (queuedMedia.length > 0) {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowRight,
   Bell,
   Compass,
   Globe,
@@ -86,10 +87,11 @@ export function Navbar() {
         'fixed inset-x-0 top-0 z-40 transition-all duration-300',
         useSolidSurface
           ? 'border-b border-white/12 bg-forest/92 text-warm-white shadow-md backdrop-blur-lg'
-          : 'border-b border-white/10 bg-forest-deep/30 text-warm-white backdrop-blur-md',
+          : 'border-b border-transparent bg-gradient-to-b from-black/50 via-black/20 to-transparent text-white',
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        {/* Left: Platform Identity */}
         <Link
           to="/"
           aria-label={copy.brandName}
@@ -103,13 +105,14 @@ export function Navbar() {
             <span className="truncate font-heading text-sm font-bold tracking-tight sm:text-base">
               {copy.brandName}
             </span>
-            <span className="hidden text-[10px] tracking-wide text-sage/85 xl:block">
+            <span className="hidden text-[10px] tracking-wide text-white/75 xl:block">
               {copy.brandTagline}
             </span>
           </div>
         </Link>
 
-        <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
+        {/* Center: Primary Navigation */}
+        <nav aria-label="Primary navigation" className="hidden items-center gap-1.5 lg:flex">
           {navLinks.map((item) => (
             <NavLink
               key={item.to}
@@ -117,10 +120,10 @@ export function Navbar() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
+                  'rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
                   isActive
-                    ? 'bg-white/18 text-gold shadow-xs'
-                    : 'text-warm-white/85 hover:bg-white/10 hover:text-white',
+                    ? 'bg-white/18 text-gold'
+                    : 'text-white/90 hover:bg-white/10 hover:text-white',
                 )
               }
             >
@@ -134,16 +137,25 @@ export function Navbar() {
             type="button"
             onClick={handleGlobalSearch}
             aria-label={copy.nav.searchAria}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-warm-white/90 transition-colors hover:bg-white/12 hover:text-white"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/12 hover:text-white"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
+
+          <Link
+            to="/planner"
+            onClick={closeMenus}
+            className="hidden items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold whitespace-nowrap text-white backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:bg-white/20 md:inline-flex"
+          >
+            <span>{copy.nav.planTrip}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
 
           <button
             type="button"
             onClick={toggleLanguage}
             aria-label={copy.nav.languageAria}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/18 bg-white/8 px-2.5 text-xs font-semibold text-warm-white transition-colors hover:bg-white/15"
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/18 bg-white/8 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
           >
             <Globe className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
             <span className="whitespace-nowrap">{language === 'en' ? 'EN / සිං' : 'සිං / EN'}</span>
@@ -153,7 +165,7 @@ export function Navbar() {
             type="button"
             onClick={toggleTheme}
             aria-label={resolvedTheme === 'dark' ? copy.nav.themeAriaDark : copy.nav.themeAriaLight}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/18 bg-white/8 text-warm-white transition-colors hover:bg-white/15"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-white/8 text-white transition-colors hover:bg-white/15"
           >
             {resolvedTheme === 'dark' ? (
               <Sun className="h-4 w-4 text-gold" aria-hidden="true" />
@@ -167,7 +179,7 @@ export function Navbar() {
               <Link
                 to="/notifications"
                 aria-label={copy.nav.notifications}
-                className="hidden h-9 w-9 items-center justify-center rounded-lg text-warm-white/85 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
+                className="hidden h-9 w-9 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/12 hover:text-white sm:inline-flex"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -178,10 +190,10 @@ export function Navbar() {
                   onClick={() => setAccountMenuOpen((prev) => !prev)}
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-nature px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-nature-dark"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-nature px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-nature-dark"
                 >
                   <UserCircle2 className="h-4 w-4" aria-hidden="true" />
-                  <span className="max-w-[110px] truncate">{user.fullName.split(' ')[0]}</span>
+                  <span className="max-w-[90px] truncate">{user.fullName.split(' ')[0]}</span>
                 </button>
 
                 {accountMenuOpen ? (
@@ -234,16 +246,16 @@ export function Navbar() {
               </div>
             </>
           ) : (
-            <div className="hidden items-center gap-1.5 sm:flex">
+            <div className="hidden items-center gap-1.5 xl:flex">
               <Link
                 to="/login"
-                className="inline-flex h-9 items-center rounded-lg border border-white/20 bg-white/8 px-3 text-xs font-semibold text-warm-white transition-colors hover:bg-white/15"
+                className="inline-flex h-9 items-center rounded-full border border-white/20 bg-white/8 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/15"
               >
                 {copy.nav.login}
               </Link>
               <Link
                 to="/register"
-                className="inline-flex h-9 items-center rounded-lg bg-nature px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-nature-dark"
+                className="inline-flex h-9 items-center rounded-full bg-nature px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-nature-dark"
               >
                 {copy.nav.register}
               </Link>
@@ -256,7 +268,7 @@ export function Navbar() {
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileMenuOpen ? copy.nav.menuClose : copy.nav.menuOpen}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/18 bg-white/8 text-warm-white lg:hidden"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/18 bg-white/8 text-white lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -291,6 +303,14 @@ export function Navbar() {
                 {item.label}
               </NavLink>
             ))}
+            <Link
+              to="/planner"
+              onClick={closeMenus}
+              className="mt-1 flex items-center justify-between rounded-xl bg-white/10 px-3.5 py-2.5 text-sm font-semibold text-gold hover:bg-white/15"
+            >
+              <span>{copy.nav.planTrip}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </nav>
 
           {isAuthenticated && user ? (
