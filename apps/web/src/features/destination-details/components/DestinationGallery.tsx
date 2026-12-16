@@ -60,10 +60,18 @@ export function DestinationGallery({
     >
       <figure>
         <div className="aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-2xl border border-border bg-surface-muted">
-          <GalleryImage key={image?.id ?? 'missing'} image={image} name={name} />
+          <GalleryImage
+            key={
+              image ? `${image.id}:${image.heroUrl || image.galleryUrl || image.url}` : 'missing'
+            }
+            image={image}
+            name={name}
+          />
         </div>
         {image?.caption ? (
-          <figcaption className="mt-2 text-sm text-ink-muted">{image.caption}</figcaption>
+          <figcaption className="mt-2 text-sm break-words text-ink-muted">
+            {image.caption}
+          </figcaption>
         ) : null}
       </figure>
       {images.length > 1 ? (

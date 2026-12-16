@@ -128,3 +128,7 @@ PostgreSQL or real Cloudinary. Live backend transport, deployed refresh handling
 visual desktop/tablet/mobile checks remain unverified here. Responsive implementation
 uses shared theme/font tokens, one-column mobile, desktop overview/fact columns,
 wrapped labelled actions, 44px controls, short mobile hero and reduced-motion states.
+
+## Follow-up audit — 16 December 2026
+
+Rechecked the existing route, legacy links, API projection, gallery, sharing and integration contracts against the previously read Screen 03 specifications. The working tree was clean. Fixed image-error recovery when approved media retains its ID but receives a replacement URL; added a regression test. Long captions/source names now wrap. Existing behaviors were retained rather than rewritten. Save, planner/map, public reviews/reports, related records and structured visitor facts still lack the previously documented contracts. Live frontend/API probes now return connection refused on ports 5173/4000; real API and responsive visual verification remain unavailable. Scoped formatting passes; repository-wide formatting still reports 207 untouched files. See the chat handoff for current test/build results.

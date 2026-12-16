@@ -21,7 +21,7 @@ export function InformationTrustPanel({ destination }: { destination: Destinatio
         <VerificationBadge status={destination.verificationStatus} />
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">{copy.trustNote}</p>
         {destination.sourceName ? (
-          <p className="mt-4 text-sm">
+          <p className="mt-4 text-sm break-words">
             {copy.source}:{' '}
             {destination.sourceUrl ? (
               <a
