@@ -11,6 +11,7 @@ import {
 } from '@/features/destinations/LegacyExploreRedirect';
 import { DestinationDetailsPage } from './DestinationDetailsPage';
 import * as service from './services/destination-details.service';
+import { DestinationGallery } from './components/DestinationGallery';
 
 const photo = {
   id: 'a',
@@ -92,6 +93,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('Destination Details', () => {
+  it('recovers a broken image when approved media changes URL without changing its ID', () => {
+    const renderGallery = (url: string) => (
+      <PreferencesProvider>
+        <DestinationGallery name="Ella" images={[{ ...photo, url }]} />
+      </PreferencesProvider>
+    );
+    const view = render(renderGallery('/old.jpg'));
+    fireEvent.error(screen.getByAltText('Ella hills'));
+    expect(
+      screen.getByRole('img', { name: 'Ella: Destination photograph unavailable' }),
+    ).toBeInTheDocument();
+    view.rerender(renderGallery('/replacement.jpg'));
+    expect(screen.getByAltText('Ella hills')).toHaveAttribute('src', '/replacement.jpg');
+  });
   it('renders approved content and keeps unsupported facts and actions absent', async () => {
     setup();
     await screen.findByRole('heading', { level: 1, name: 'Ella' });
