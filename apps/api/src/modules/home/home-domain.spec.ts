@@ -31,6 +31,7 @@ describe('Home Page domain services', () => {
         entityId: 'd1',
         destinationId: 'd1',
         campingSiteId: null,
+        nearbyPlaceId: null,
         provider: 'CLOUDINARY',
         publicId: 'sl-travel/destinations/sigiriya/cover',
         secureUrl:

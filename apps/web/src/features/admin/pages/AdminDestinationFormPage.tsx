@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Store } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
 import { LoadingState } from '@/components/common/LoadingState';
 import { Alert } from '@/components/ui/Alert';
@@ -19,6 +19,7 @@ import {
   useAdminCategoriesQuery,
   useAdminDestinationDetailQuery,
   useAdminDestinationMutations,
+  useAdminNearbyPlacesQuery,
 } from '@/features/admin/hooks/useAdminQueries';
 
 const destinationFormSchema = z.object({
@@ -78,6 +79,11 @@ export function AdminDestinationFormPage() {
 
   const detailQuery = useAdminDestinationDetailQuery(id);
   const categoriesQuery = useAdminCategoriesQuery();
+  const linkedNearbyQuery = useAdminNearbyPlacesQuery({
+    page: 1,
+    limit: 6,
+    destinationId: id || '__none__',
+  });
   const mutations = useAdminDestinationMutations();
 
   const {
@@ -550,6 +556,57 @@ export function AdminDestinationFormPage() {
           pendingQueue={queuedMedia}
           onPendingQueueChange={setQueuedMedia}
         />
+
+        {isEdit && id ? (
+          <Card className="space-y-3 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Store className="h-4 w-4 text-nature" aria-hidden="true" />
+                <h2 className="font-heading text-base font-bold text-ink">
+                  Linked Nearby Traveller Services
+                </h2>
+              </div>
+              <div className="flex gap-2">
+                <Link
+                  to={`/admin/nearby-places?destinationId=${encodeURIComponent(id)}`}
+                  className="rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-ink hover:border-nature"
+                >
+                  Manage Linked Services
+                </Link>
+                <Link
+                  to={`/admin/nearby-places/new?destinationId=${encodeURIComponent(id)}`}
+                  className="rounded-xl bg-forest px-3 py-1.5 text-xs font-semibold text-warm-white hover:bg-nature"
+                >
+                  + Add Nearby Place
+                </Link>
+              </div>
+            </div>
+            {(linkedNearbyQuery.data?.items ?? []).length > 0 ? (
+              <ul className="space-y-1.5 text-xs">
+                {linkedNearbyQuery.data!.items.map((np) => (
+                  <li
+                    key={np.id}
+                    className="flex items-center justify-between rounded-xl border border-border bg-surface px-3 py-2"
+                  >
+                    <span className="font-semibold text-ink">
+                      {np.nameEn} ({np.category})
+                    </span>
+                    <Link
+                      to={`/admin/nearby-places/${np.id}/edit`}
+                      className="font-semibold text-nature hover:underline"
+                    >
+                      Edit
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-ink-muted">
+                No curated nearby services linked specifically to this destination yet.
+              </p>
+            )}
+          </Card>
+        ) : null}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           <Button type="button" variant="secondary" onClick={handleBackNavigation}>

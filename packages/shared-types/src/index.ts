@@ -490,7 +490,7 @@ export interface AdminUserDto extends UserSummary {
 // Cloudinary Media Management Contracts
 // ---------------------------------------------------------------------------
 
-export type MediaEntityKind = 'DESTINATION' | 'CAMPING_SITE';
+export type MediaEntityKind = 'DESTINATION' | 'CAMPING_SITE' | 'NEARBY_PLACE';
 
 export interface SignedCloudinaryUploadDto {
   cloudName: string;
@@ -529,6 +529,173 @@ export interface AdminMediaAssetDto {
   sortOrder: number;
   moderationStatus: ModerationStatus;
   uploadedById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Screen 04 – Interactive Map, Nearby Services & Directions Contracts
+// ---------------------------------------------------------------------------
+
+export const NEARBY_SERVICE_CATEGORIES = [
+  'FUEL_STATION',
+  'ACCOMMODATION',
+  'VEHICLE_REPAIR',
+  'TYRE_BATTERY',
+  'RESTAURANT_CAFE',
+  'HOSPITAL',
+  'PHARMACY',
+  'ATM',
+  'SUPERMARKET',
+] as const;
+
+export type NearbyServiceCategory = (typeof NEARBY_SERVICE_CATEGORIES)[number];
+
+export type NearbyPlaceSourceType = 'PLATFORM_CURATED' | 'ADMIN_SUBMITTED' | 'EXTERNAL_PROVIDER';
+
+export type NearbyPlaceReportReason =
+  'WRONG_LOCATION' | 'CLOSED_BUSINESS' | 'INCORRECT_DETAILS' | 'DUPLICATE' | 'OTHER';
+
+export type TravelMode = 'driving' | 'walking' | 'cycling';
+
+export interface MapLocationItemDto extends MapMarkerDto {
+  province: string | null;
+  categorySlug: string | null;
+  categoryName: string | null;
+  campingCategory: CampingCategoryType | null;
+  facilities: string[];
+  sourceName: string | null;
+}
+
+export interface MapLocationsResponseDto {
+  items: MapLocationItemDto[];
+  pagination: PaginationMeta;
+  districts: Array<{ value: string; label: string }>;
+  provinces: string[];
+  categories: Array<{ slug: string; name: string }>;
+  facilities: string[];
+  mapboxConfigured: boolean;
+}
+
+export interface NearbyServiceItemDto {
+  id: string;
+  slug: string | null;
+  providerPlaceId: string | null;
+  name: string;
+  category: NearbyServiceCategory;
+  shortDescription: string | null;
+  address: string | null;
+  district: string | null;
+  latitude: number;
+  longitude: number;
+  distanceMeters: number | null;
+  distanceMethod: 'STRAIGHT_LINE' | 'ROUTE';
+  corridorLabel: 'NEAR_DESTINATION' | 'ALONG_ROUTE' | null;
+  sourceType: NearbyPlaceSourceType;
+  sourceLabel: string;
+  attribution: string | null;
+  verificationStatus: VerificationStatus;
+  publicPhone: string | null;
+  websiteUrl: string | null;
+  openingHoursText: string | null;
+  primaryImage: PublicMediaSummary | null;
+  isLinkedToDestination: boolean;
+}
+
+export interface NearbyServicesResponseDto {
+  items: NearbyServiceItemDto[];
+  sourceStatus: {
+    externalProvider: SectionAvailabilityStatus;
+    externalProviderName: string;
+    curatedStatus: SectionAvailabilityStatus;
+    notice: string | null;
+    attribution: string | null;
+  };
+  searchPoint: GeoPoint;
+  radiusMeters: number;
+}
+
+export interface MapRouteStepDto {
+  instruction: string;
+  distanceMeters: number;
+  durationSeconds: number;
+  name?: string;
+}
+
+export interface MapRouteResponseDto {
+  mode: TravelMode;
+  providerName: string;
+  distanceMeters: number;
+  durationSeconds: number;
+  geometry: {
+    type: 'LineString';
+    coordinates: Array<[number, number]>;
+  };
+  steps: MapRouteStepDto[];
+  origin: GeoPoint;
+  destination: GeoPoint;
+  attribution: string;
+}
+
+export interface AdminNearbyPlaceLinkSummaryDto {
+  id: string;
+  slug: string;
+  nameEn: string;
+  districtEn: string;
+  notes: string | null;
+}
+
+export interface AdminNearbyPlaceDto {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameSi: string;
+  category: NearbyServiceCategory;
+  shortDescEn: string | null;
+  shortDescSi: string | null;
+  addressEn: string | null;
+  addressSi: string | null;
+  districtEn: string;
+  districtSi: string;
+  latitude: number;
+  longitude: number;
+  publicPhone: string | null;
+  websiteUrl: string | null;
+  openingHoursText: string | null;
+  sourceType: 'PLATFORM_CURATED' | 'ADMIN_SUBMITTED';
+  moderationStatus: ModerationStatus;
+  operationalStatus: OperationalStatus;
+  visibility: VisibilityStatus;
+  verificationStatus: VerificationStatus;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  dateChecked: string | null;
+  lastVerifiedAt: string | null;
+  provenanceNotes: string | null;
+  createdById: string | null;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  linkedDestinations: AdminNearbyPlaceLinkSummaryDto[];
+  mediaCount: number;
+  hasPrimaryMedia: boolean;
+  openReportCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminNearbyPlaceReportDto {
+  id: string;
+  nearbyPlaceId: string;
+  nearbyPlaceName: string;
+  nearbyPlaceSlug: string;
+  reporterUserId: string | null;
+  reason: NearbyPlaceReportReason;
+  comment: string;
+  moderationState: ReviewModerationState;
+  reviewedById: string | null;
+  reviewedAt: string | null;
+  decisionReason: string | null;
   createdAt: string;
   updatedAt: string;
 }

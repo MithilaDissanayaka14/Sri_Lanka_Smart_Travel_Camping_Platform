@@ -33,7 +33,10 @@ export const envSchema = z.object({
   CLOUDINARY_MAX_FILE_BYTES: z.coerce.number().int().min(102400).max(26214400).default(10485760),
   CLOUDINARY_MAX_FILES_PER_REQUEST: z.coerce.number().int().min(1).max(20).default(5),
 
-  MAPBOX_ACCESS_TOKEN: optionalNonEmptyString,
+  OPENROUTESERVICE_API_KEY: optionalNonEmptyString,
+  OPENROUTESERVICE_BASE_URL: z.string().url().default('https://api.heigit.org/openrouteservice/v2'),
+  OVERPASS_API_URL: z.string().url().default('https://overpass-api.de/api/interpreter'),
+  MAP_PROVIDER_CACHE_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
   WEATHER_API_KEY: optionalNonEmptyString,
   AI_PROVIDER_API_KEY: optionalNonEmptyString,
 
