@@ -272,7 +272,7 @@ export function AdminMediaGallery({
           </h2>
           <p className="text-xs text-ink-muted">
             {isEditMode
-              ? `Signed uploads go directly to Cloudinary folder sl-travel/${entityType === 'DESTINATION' ? 'destinations' : 'camping-sites'}/${entitySlug}.`
+              ? `Signed uploads go directly to Cloudinary folder sl-travel/${entityType === 'DESTINATION' ? 'destinations' : entityType === 'NEARBY_PLACE' ? 'nearby-places' : 'camping-sites'}/${entitySlug}.`
               : 'Select or drop images now — they will upload via signed Cloudinary requests as soon as you save the record.'}
           </p>
         </div>

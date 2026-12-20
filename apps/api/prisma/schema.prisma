@@ -65,6 +65,32 @@ enum MediaEntityType {
   DESTINATION
   CAMPING_SITE
   RESPONSIBLE_TIP
+  NEARBY_PLACE
+}
+
+enum NearbyServiceCategory {
+  FUEL_STATION
+  ACCOMMODATION
+  VEHICLE_REPAIR
+  TYRE_BATTERY
+  RESTAURANT_CAFE
+  HOSPITAL
+  PHARMACY
+  ATM
+  SUPERMARKET
+}
+
+enum NearbyPlaceSourceType {
+  PLATFORM_CURATED
+  ADMIN_SUBMITTED
+}
+
+enum NearbyPlaceReportReason {
+  WRONG_LOCATION
+  CLOSED_BUSINESS
+  INCORRECT_DETAILS
+  DUPLICATE
+  OTHER
 }
 
 enum MediaResourceKind {
@@ -170,8 +196,9 @@ model Destination {
   createdAt           DateTime                             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  category Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  media    MediaAsset[]
+  category         Category?                @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  media            MediaAsset[]
+  nearbyPlaceLinks DestinationNearbyPlace[]
 
   @@index([moderationStatus, operationalStatus, visibility, isFeatured, featuredOrder], map: "destinations_public_featured_idx")
   @@index([moderationStatus, operationalStatus, visibility, isMapFeatured], map: "destinations_public_map_idx")
@@ -240,6 +267,7 @@ model MediaAsset {
   entityId         String            @map("entity_id") @db.Uuid
   destinationId    String?           @map("destination_id") @db.Uuid
   campingSiteId    String?           @map("camping_site_id") @db.Uuid
+  nearbyPlaceId    String?           @map("nearby_place_id") @db.Uuid
   provider         String            @default("CLOUDINARY") @db.VarChar(40)
   publicId         String            @map("public_id") @db.VarChar(255)
   secureUrl        String            @map("secure_url") @db.VarChar(600)
@@ -261,12 +289,14 @@ model MediaAsset {
 
   destination Destination? @relation(fields: [destinationId], references: [id], onDelete: Cascade)
   campingSite CampingSite? @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  nearbyPlace NearbyPlace? @relation(fields: [nearbyPlaceId], references: [id], onDelete: Cascade)
   uploadedBy  User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
 
   @@unique([provider, publicId])
   @@index([entityType, entityId, isPrimary, moderationStatus])
   @@index([destinationId])
   @@index([campingSiteId])
+  @@index([nearbyPlaceId])
   @@map("media_assets")
 }
 
@@ -413,6 +443,90 @@ model PlatformAnnouncement {
   @@index([isActive, createdAt])
   @@map("platform_announcements")
 }
+
+model NearbyPlace {
+  id                 String                               @id @default(uuid()) @db.Uuid
+  slug               String                               @unique @db.VarChar(120)
+  nameEn             String                               @map("name_en") @db.VarChar(160)
+  nameSi             String                               @map("name_si") @db.VarChar(160)
+  category           NearbyServiceCategory
+  shortDescEn        String?                              @map("short_desc_en") @db.VarChar(360)
+  shortDescSi        String?                              @map("short_desc_si") @db.VarChar(360)
+  addressEn          String?                              @map("address_en") @db.VarChar(240)
+  addressSi          String?                              @map("address_si") @db.VarChar(240)
+  districtEn         String                               @map("district_en") @db.VarChar(100)
+  districtSi         String                               @map("district_si") @db.VarChar(100)
+  latitude           Float
+  longitude          Float
+  location           Unsupported("geography(Point, 4326)")?
+  publicPhone        String?                              @map("public_phone") @db.VarChar(40)
+  websiteUrl         String?                              @map("website_url") @db.VarChar(500)
+  openingHoursText   String?                              @map("opening_hours_text") @db.VarChar(240)
+  sourceType         NearbyPlaceSourceType                @default(ADMIN_SUBMITTED) @map("source_type")
+  moderationStatus   ModerationStatus                     @default(PENDING) @map("moderation_status")
+  operationalStatus  OperationalStatus                    @default(ACTIVE) @map("operational_status")
+  visibility         VisibilityStatus                     @default(PUBLIC)
+  verificationStatus VerificationStatus                   @default(UNVERIFIED) @map("verification_status")
+  sourceName         String?                              @map("source_name") @db.VarChar(180)
+  sourceUrl          String?                              @map("source_url") @db.VarChar(500)
+  dateChecked        DateTime?                            @map("date_checked") @db.Timestamptz(6)
+  lastVerifiedAt     DateTime?                            @map("last_verified_at") @db.Timestamptz(6)
+  provenanceNotes    String?                              @map("provenance_notes") @db.VarChar(600)
+  createdById        String?                              @map("created_by_id") @db.Uuid
+  reviewedById       String?                              @map("reviewed_by_id") @db.Uuid
+  reviewedAt         DateTime?                            @map("reviewed_at") @db.Timestamptz(6)
+  rejectionReason    String?                              @map("rejection_reason") @db.VarChar(500)
+  createdAt          DateTime                             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  destinationLinks DestinationNearbyPlace[]
+  media            MediaAsset[]
+  reports          NearbyPlaceReport[]
+
+  @@index([moderationStatus, operationalStatus, visibility, category], map: "nearby_places_public_cat_idx")
+  @@index([moderationStatus, createdAt])
+  @@index([districtEn])
+  @@index([nameEn])
+  @@map("nearby_places")
+}
+
+model DestinationNearbyPlace {
+  id            String   @id @default(uuid()) @db.Uuid
+  destinationId String   @map("destination_id") @db.Uuid
+  nearbyPlaceId String   @map("nearby_place_id") @db.Uuid
+  notes         String?  @db.VarChar(280)
+  createdById   String?  @map("created_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  nearbyPlace NearbyPlace @relation(fields: [nearbyPlaceId], references: [id], onDelete: Cascade)
+
+  @@unique([destinationId, nearbyPlaceId])
+  @@index([destinationId])
+  @@index([nearbyPlaceId])
+  @@map("destination_nearby_places")
+}
+
+model NearbyPlaceReport {
+  id              String                  @id @default(uuid()) @db.Uuid
+  nearbyPlaceId   String                  @map("nearby_place_id") @db.Uuid
+  reporterUserId  String?                 @map("reporter_user_id") @db.Uuid
+  reason          NearbyPlaceReportReason
+  comment         String                  @db.VarChar(600)
+  moderationState ReviewModerationState   @default(PENDING) @map("moderation_state")
+  reviewedById    String?                 @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?               @map("reviewed_at") @db.Timestamptz(6)
+  decisionReason  String?                 @map("decision_reason") @db.VarChar(500)
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  nearbyPlace NearbyPlace @relation(fields: [nearbyPlaceId], references: [id], onDelete: Cascade)
+
+  @@index([nearbyPlaceId, moderationState])
+  @@index([moderationState, createdAt])
+  @@map("nearby_place_reports")
+}
+
 enum PackingCategory {
   TENT_SHELTER
   SLEEPING_GEAR

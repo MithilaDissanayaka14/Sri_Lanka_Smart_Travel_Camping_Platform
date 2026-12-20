@@ -24,9 +24,15 @@ export const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as 
 export const ALLOWED_IMAGE_FORMATS = ['jpg', 'jpeg', 'png', 'webp'] as const;
 export const MAX_UPLOAD_BYTES_UPPER_BOUND = 25 * 1024 * 1024; // Configurable cap upper bound (runtime enforces env limit default 10MB)
 
+const ALLOWED_MEDIA_ENTITY_TYPES = [
+  MediaEntityType.DESTINATION,
+  MediaEntityType.CAMPING_SITE,
+  MediaEntityType.NEARBY_PLACE,
+] as const;
+
 export class SignMediaUploadDto {
-  @ApiProperty({ enum: [MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE] })
-  @IsIn([MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE])
+  @ApiProperty({ enum: ALLOWED_MEDIA_ENTITY_TYPES })
+  @IsIn(ALLOWED_MEDIA_ENTITY_TYPES)
   public entityType!: MediaEntityType;
 
   @ApiProperty({ example: 'sigiriya' })
@@ -79,8 +85,8 @@ export class AssociateMediaDto {
   @IsIn(['image'])
   public resourceType?: 'image';
 
-  @ApiProperty({ enum: [MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE] })
-  @IsIn([MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE])
+  @ApiProperty({ enum: ALLOWED_MEDIA_ENTITY_TYPES })
+  @IsIn(ALLOWED_MEDIA_ENTITY_TYPES)
   public entityType!: MediaEntityType;
 
   @ApiProperty({ example: 'sigiriya' })
@@ -188,7 +194,7 @@ export class AssociateMediaDto {
 }
 
 export class MediaEntityQueryDto {
-  @IsIn([MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE])
+  @IsIn(ALLOWED_MEDIA_ENTITY_TYPES)
   public entityType!: MediaEntityType;
 
   @IsOptional()
@@ -237,7 +243,7 @@ export class UpdateMediaMetadataDto {
 }
 
 export class ReorderMediaDto {
-  @IsIn([MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE])
+  @IsIn(ALLOWED_MEDIA_ENTITY_TYPES)
   public entityType!: MediaEntityType;
 
   @IsUUID()
@@ -252,7 +258,7 @@ export class ReorderMediaDto {
 
 export class DeleteMediaQueryDto {
   @IsOptional()
-  @IsIn([MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE])
+  @IsIn(ALLOWED_MEDIA_ENTITY_TYPES)
   public entityType?: MediaEntityType;
 
   @IsOptional()
@@ -266,7 +272,7 @@ export class DeleteMediaQueryDto {
 }
 
 export class CleanupOrphanMediaDto {
-  @IsIn([MediaEntityType.DESTINATION, MediaEntityType.CAMPING_SITE])
+  @IsIn(ALLOWED_MEDIA_ENTITY_TYPES)
   public entityType!: MediaEntityType;
 
   @Transform(({ value }: { value: unknown }) =>

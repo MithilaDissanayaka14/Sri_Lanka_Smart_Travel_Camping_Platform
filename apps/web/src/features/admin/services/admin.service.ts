@@ -4,6 +4,8 @@ import type {
   AdminCampingSiteDto,
   AdminCategoryDto,
   AdminDestinationDto,
+  AdminNearbyPlaceDto,
+  AdminNearbyPlaceReportDto,
   AdminOverviewDto,
   AdminResponsibleTipDto,
   AdminReviewItemDto,
@@ -13,6 +15,7 @@ import type {
   CoordinatePrecision,
   DestinationKind,
   ModerationStatus,
+  NearbyServiceCategory,
   OperationalStatus,
   PaginatedResponse,
   ReviewModerationState,
@@ -378,5 +381,135 @@ export function fetchAdminAuditLogs(
 ): Promise<PaginatedResponse<AdminAuditLogDto>> {
   return unwrapApiResponse(
     apiClient.get('/admin/audit-logs', { params: cleanParams({ ...filters }) }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Admin Curated Nearby Places & Error Reports
+// ---------------------------------------------------------------------------
+
+export interface AdminNearbyPlaceFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  category?: NearbyServiceCategory | '';
+  district?: string;
+  sourceType?: 'PLATFORM_CURATED' | 'ADMIN_SUBMITTED' | '';
+  moderationStatus?: ModerationStatus | '';
+  operationalStatus?: OperationalStatus | '';
+  visibility?: VisibilityStatus | '';
+  verificationStatus?: VerificationStatus | '';
+  destinationId?: string;
+}
+
+export interface NearbyPlaceUpsertPayload {
+  slug: string;
+  nameEn: string;
+  nameSi: string;
+  category: NearbyServiceCategory;
+  shortDescEn?: string | null;
+  shortDescSi?: string | null;
+  addressEn?: string | null;
+  addressSi?: string | null;
+  districtEn: string;
+  districtSi: string;
+  latitude: number;
+  longitude: number;
+  publicPhone?: string | null;
+  websiteUrl?: string | null;
+  openingHoursText?: string | null;
+  sourceType?: 'PLATFORM_CURATED' | 'ADMIN_SUBMITTED';
+  moderationStatus?: ModerationStatus;
+  operationalStatus?: OperationalStatus;
+  visibility?: VisibilityStatus;
+  verificationStatus?: VerificationStatus;
+  sourceName?: string | null;
+  sourceUrl?: string | null;
+  provenanceNotes?: string | null;
+  destinationIds?: string[];
+}
+
+export interface AdminNearbyPlaceReportsFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  moderationState?: ReviewModerationState | '';
+  nearbyPlaceId?: string;
+}
+
+export function fetchAdminNearbyPlaces(
+  filters: AdminNearbyPlaceFilters,
+): Promise<PaginatedResponse<AdminNearbyPlaceDto>> {
+  return unwrapApiResponse(
+    apiClient.get('/admin/nearby-places', { params: cleanParams({ ...filters }) }),
+  );
+}
+
+export function fetchAdminNearbyPlaceById(id: string): Promise<AdminNearbyPlaceDto> {
+  return unwrapApiResponse(apiClient.get(`/admin/nearby-places/${id}`));
+}
+
+export function createAdminNearbyPlace(
+  payload: NearbyPlaceUpsertPayload,
+): Promise<AdminNearbyPlaceDto> {
+  return unwrapApiResponse(apiClient.post('/admin/nearby-places', payload));
+}
+
+export function updateAdminNearbyPlace(
+  id: string,
+  payload: Partial<NearbyPlaceUpsertPayload>,
+): Promise<AdminNearbyPlaceDto> {
+  return unwrapApiResponse(apiClient.patch(`/admin/nearby-places/${id}`, payload));
+}
+
+export function linkDestinationToNearbyPlace(
+  id: string,
+  destinationId: string,
+  notes?: string | null,
+): Promise<AdminNearbyPlaceDto> {
+  return unwrapApiResponse(
+    apiClient.post(`/admin/nearby-places/${id}/link-destination`, { destinationId, notes }),
+  );
+}
+
+export function unlinkDestinationFromNearbyPlace(
+  id: string,
+  destinationId: string,
+): Promise<AdminNearbyPlaceDto> {
+  return unwrapApiResponse(
+    apiClient.delete(`/admin/nearby-places/${id}/link-destination/${destinationId}`),
+  );
+}
+
+export function approveAdminNearbyPlace(id: string, note?: string): Promise<AdminNearbyPlaceDto> {
+  return unwrapApiResponse(apiClient.post(`/admin/nearby-places/${id}/approve`, { note }));
+}
+
+export function rejectAdminNearbyPlace(id: string, reason: string): Promise<AdminNearbyPlaceDto> {
+  return unwrapApiResponse(apiClient.post(`/admin/nearby-places/${id}/reject`, { reason }));
+}
+
+export function archiveAdminNearbyPlace(id: string): Promise<AdminNearbyPlaceDto> {
+  return unwrapApiResponse(apiClient.post(`/admin/nearby-places/${id}/archive`));
+}
+
+export function fetchAdminNearbyPlaceReports(
+  filters: AdminNearbyPlaceReportsFilters,
+): Promise<PaginatedResponse<AdminNearbyPlaceReportDto>> {
+  return unwrapApiResponse(
+    apiClient.get('/admin/nearby-places/reports', { params: cleanParams({ ...filters }) }),
+  );
+}
+
+export function moderateAdminNearbyPlaceReport(
+  reportId: string,
+  moderationState: ReviewModerationState,
+  decisionReason?: string,
+): Promise<AdminNearbyPlaceReportDto> {
+  return unwrapApiResponse(
+    apiClient.patch(`/admin/nearby-places/reports/${reportId}`, {
+      moderationState,
+      decisionReason,
+    }),
   );
 }
