@@ -17,6 +17,7 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children, skipInitialRestore = false }: AuthProviderProps) {
   const accessTokenRef = useRef<string | null>(null);
+  const initialRefresh = useRef<Promise<AuthSessionResponse> | null>(null);
   const [user, setUser] = useState<UserSummary | null>(null);
   const [status, setStatus] = useState<AuthStatus>(
     skipInitialRestore ? 'unauthenticated' : 'loading',
@@ -29,6 +30,7 @@ export function AuthProvider({ children, skipInitialRestore = false }: AuthProvi
     queryClient.removeQueries({ queryKey: ['auth'] });
     queryClient.removeQueries({ queryKey: ['users'] });
     queryClient.removeQueries({ queryKey: ['admin'] });
+    queryClient.removeQueries({ queryKey: ['packing-checklists'] });
   }, []);
 
   const setSession = useCallback((session: AuthSessionResponse) => {
@@ -94,7 +96,11 @@ export function AuthProvider({ children, skipInitialRestore = false }: AuthProvi
 
     const restore = async () => {
       try {
-        const session = await refreshSession();
+        // Strict Mode replays this effect. Share the request so both runs don't rotate one cookie.
+        initialRefresh.current ??= refreshSession().finally(() => {
+          initialRefresh.current = null;
+        });
+        const session = await initialRefresh.current;
         if (cancelled) {
           return;
         }

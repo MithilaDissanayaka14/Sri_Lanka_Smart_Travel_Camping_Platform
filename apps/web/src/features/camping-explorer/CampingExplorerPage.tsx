@@ -21,6 +21,7 @@ import { CampingFilterDrawer } from './components/CampingFilterDrawer';
 import { CampingSiteCard } from './components/CampingSiteCard';
 import { fetchCampingFilters } from './services/camping-explorer.service';
 import { useCampingSites } from './hooks/useCampingSites';
+import { GEAR_COPY } from '@/features/camping-gear/gear.i18n';
 
 export function CampingExplorerPage() {
   const { language } = useLanguage(),
@@ -77,6 +78,12 @@ export function CampingExplorerPage() {
         <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
           {copy.description}
         </p>
+        <Link
+          to="/camping-gear"
+          className="mt-2 inline-flex min-h-11 items-center rounded-lg font-semibold text-forest underline underline-offset-4 dark:text-sage"
+        >
+          {GEAR_COPY[language].title}
+        </Link>
       </header>
       <CampingSearchBar query={state.q} onSearch={(q) => update({ q })} />
       {params.has('site') ? (

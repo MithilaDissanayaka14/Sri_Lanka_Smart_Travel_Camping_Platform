@@ -13,7 +13,11 @@ import * as authService from '@/features/auth/services/auth.service';
 import { sanitizeReturnTo } from '@/features/auth/utils/redirect.util';
 import { ApiClientError } from '@/lib/api-client';
 
-function renderAuthApp(initialEntries: string[], skipInitialRestore = true) {
+function renderAuthApp(
+  initialEntries: string[],
+  skipInitialRestore = true,
+  reactStrictMode = false,
+) {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -42,6 +46,7 @@ function renderAuthApp(initialEntries: string[], skipInitialRestore = true) {
         </AuthProvider>
       </QueryClientProvider>
     </PreferencesProvider>,
+    { reactStrictMode },
   );
 }
 
@@ -49,6 +54,27 @@ describe('Auth UI, validation, guards & API integration', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     window.localStorage.clear();
+  });
+
+  it('restores a protected URL with only one rotating refresh in Strict Mode', async () => {
+    const user = {
+      id: 'user-1',
+      email: 'kasun@example.lk',
+      fullName: 'Kasun Perera',
+      role: 'USER' as const,
+      preferredLanguage: 'en' as const,
+      isActive: true,
+      createdAt: '2026-12-12T00:00:00.000Z',
+    };
+    const refresh = vi.spyOn(authService, 'refreshSession').mockResolvedValue({
+      user,
+      tokens: { accessToken: 'access-jwt-token', expiresInSeconds: 900 },
+    });
+    vi.spyOn(authService, 'fetchCurrentUser').mockResolvedValue(user);
+    renderAuthApp(['/planner'], false, true);
+
+    expect(await screen.findByText('Planner Page')).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('validates login form fields and toggles password visibility accessibly', async () => {

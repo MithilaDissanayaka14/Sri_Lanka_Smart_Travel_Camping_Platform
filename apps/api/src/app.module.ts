@@ -25,6 +25,7 @@ import { MediaModule } from '@/modules/media/media.module';
 import { SearchModule } from '@/modules/search/search.module';
 import { TravelIntelligenceModule } from '@/modules/travel-intelligence/travel-intelligence.module';
 import { UsersModule } from '@/modules/users/users.module';
+import { PackingChecklistsModule } from '@/modules/packing-checklists/packing-checklists.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { UsersModule } from '@/modules/users/users.module';
     CategoriesModule,
     DestinationsModule,
     CampingModule,
+    PackingChecklistsModule,
     MapModule,
     SearchModule,
     ContentModule,
