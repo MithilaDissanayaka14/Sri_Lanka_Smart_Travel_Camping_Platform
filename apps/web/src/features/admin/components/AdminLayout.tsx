@@ -17,6 +17,7 @@ import {
   Moon,
   Settings,
   ShieldCheck,
+  Store,
   Sun,
   Tent,
   Users,
@@ -49,6 +50,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/admin/destinations', label: 'Destinations', icon: MapPin },
       { to: '/admin/camping-sites', label: 'Camping Sites', icon: Tent },
+      { to: '/admin/nearby-places', label: 'Nearby Places', icon: Store },
       { to: '/admin/categories', label: 'Categories', icon: FolderTree },
       { to: '/admin/responsible-tourism', label: 'Responsible Tourism', icon: Leaf },
     ],
@@ -88,6 +90,12 @@ function resolvePageHeading(pathname: string): { title: string; breadcrumb: stri
     return { title: 'Edit Camping Site', breadcrumb: 'Content / Camping Sites / Edit' };
   if (pathname.startsWith('/admin/camping-sites'))
     return { title: 'Camping Sites', breadcrumb: 'Content / Camping Sites' };
+  if (pathname.startsWith('/admin/nearby-places/new'))
+    return { title: 'Create Nearby Place', breadcrumb: 'Content / Nearby Places / New' };
+  if (pathname.includes('/admin/nearby-places/') && pathname.endsWith('/edit'))
+    return { title: 'Edit Nearby Place', breadcrumb: 'Content / Nearby Places / Edit' };
+  if (pathname.startsWith('/admin/nearby-places'))
+    return { title: 'Nearby Places', breadcrumb: 'Content / Nearby Places' };
   if (pathname.startsWith('/admin/categories'))
     return { title: 'Categories', breadcrumb: 'Content / Categories' };
   if (pathname.startsWith('/admin/responsible-tourism'))

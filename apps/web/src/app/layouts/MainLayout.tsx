@@ -6,6 +6,7 @@ import { cn } from '@/utils/cn';
 export function MainLayout() {
   const location = useLocation();
   const isHome = location.pathname === '/';
+  const isFullMap = location.pathname === '/map';
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
@@ -13,12 +14,13 @@ export function MainLayout() {
       <main
         className={cn(
           'flex-1',
-          !isHome && 'mx-auto w-full max-w-7xl px-4 pt-24 pb-14 sm:px-6 lg:px-8',
+          isFullMap && 'pt-16',
+          !isHome && !isFullMap && 'mx-auto w-full max-w-7xl px-4 pt-24 pb-14 sm:px-6 lg:px-8',
         )}
       >
         <Outlet />
       </main>
-      <Footer />
+      {!isFullMap ? <Footer /> : null}
     </div>
   );
 }

@@ -166,6 +166,7 @@ export class MediaService {
             data: {
               destinationId: dto.entityType === MediaEntityType.DESTINATION ? target.id : null,
               campingSiteId: dto.entityType === MediaEntityType.CAMPING_SITE ? target.id : null,
+              nearbyPlaceId: dto.entityType === MediaEntityType.NEARBY_PLACE ? target.id : null,
               secureUrl: verified.secureUrl,
               format: verified.format,
               width: verified.width,
@@ -198,6 +199,7 @@ export class MediaService {
               entityId: target.id,
               destinationId: dto.entityType === MediaEntityType.DESTINATION ? target.id : null,
               campingSiteId: dto.entityType === MediaEntityType.CAMPING_SITE ? target.id : null,
+              nearbyPlaceId: dto.entityType === MediaEntityType.NEARBY_PLACE ? target.id : null,
               provider: 'CLOUDINARY',
               publicId: verified.publicId,
               secureUrl: verified.secureUrl,
@@ -572,9 +574,13 @@ export class MediaService {
   }
 
   private buildControlledFolder(entityType: MediaEntityType, slug: string): string {
-    return entityType === MediaEntityType.DESTINATION
-      ? `sl-travel/destinations/${slug}`
-      : `sl-travel/camping-sites/${slug}`;
+    if (entityType === MediaEntityType.DESTINATION) {
+      return `sl-travel/destinations/${slug}`;
+    }
+    if (entityType === MediaEntityType.NEARBY_PLACE) {
+      return `sl-travel/nearby-places/${slug}`;
+    }
+    return `sl-travel/camping-sites/${slug}`;
   }
 
   private async resolveTargetEntity(
@@ -595,6 +601,14 @@ export class MediaService {
         throw new NotFoundException(`Camping site with slug "${slug}" not found`);
       }
       return { id: site.id, slug: site.slug };
+    }
+
+    if (entityType === MediaEntityType.NEARBY_PLACE) {
+      const place = await this.prisma.nearbyPlace.findUnique({ where: { slug } });
+      if (!place) {
+        throw new NotFoundException(`Nearby place with slug "${slug}" not found`);
+      }
+      return { id: place.id, slug: place.slug };
     }
 
     throw new NotFoundException(`Unsupported media entity type "${entityType}"`);

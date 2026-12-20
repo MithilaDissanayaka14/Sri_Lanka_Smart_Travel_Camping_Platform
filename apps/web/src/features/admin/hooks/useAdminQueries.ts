@@ -13,13 +13,16 @@ import {
 import {
   approveAdminCampingSite,
   approveAdminDestination,
+  approveAdminNearbyPlace,
   approveAdminSubmission,
   archiveAdminCampingSite,
   archiveAdminDestination,
+  archiveAdminNearbyPlace,
   createAdminAnnouncement,
   createAdminCampingSite,
   createAdminCategory,
   createAdminDestination,
+  createAdminNearbyPlace,
   createAdminResponsibleTip,
   deleteAdminAnnouncement,
   fetchAdminAnnouncements,
@@ -29,24 +32,34 @@ import {
   fetchAdminCategories,
   fetchAdminDestinationById,
   fetchAdminDestinations,
+  fetchAdminNearbyPlaceById,
+  fetchAdminNearbyPlaceReports,
+  fetchAdminNearbyPlaces,
   fetchAdminOverview,
   fetchAdminResponsibleTips,
   fetchAdminReviews,
   fetchAdminSubmissions,
   fetchAdminUsers,
+  linkDestinationToNearbyPlace,
+  moderateAdminNearbyPlaceReport,
   moderateAdminReview,
   rejectAdminCampingSite,
   rejectAdminDestination,
+  rejectAdminNearbyPlace,
   rejectAdminSubmission,
+  unlinkDestinationFromNearbyPlace,
   updateAdminAnnouncement,
   updateAdminCampingSite,
   updateAdminCategory,
   updateAdminDestination,
+  updateAdminNearbyPlace,
   updateAdminResponsibleTip,
   updateAdminUser,
   type AdminAuditFilters,
   type AdminCampingFilters,
   type AdminDestinationFilters,
+  type AdminNearbyPlaceFilters,
+  type AdminNearbyPlaceReportsFilters,
   type AdminReviewFilters,
   type AdminSubmissionFilters,
   type AdminUserFilters,
@@ -54,6 +67,7 @@ import {
   type CampingUpsertPayload,
   type CategoryUpsertPayload,
   type DestinationUpsertPayload,
+  type NearbyPlaceUpsertPayload,
   type ResponsibleTipUpsertPayload,
 } from '@/features/admin/services/admin.service';
 
@@ -364,8 +378,10 @@ export function useAdminMediaMutations(entityType: MediaEntityKind, entityId?: s
     void qc.invalidateQueries({ queryKey: ['admin', 'media', entityType, entityId] });
     void qc.invalidateQueries({ queryKey: ['admin', 'destinations'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'camping-sites'] });
+    void qc.invalidateQueries({ queryKey: ['admin', 'nearby-places'] });
     void qc.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
     void qc.invalidateQueries({ queryKey: ['home'] });
+    void qc.invalidateQueries({ queryKey: ['map'] });
   };
 
   return {
@@ -393,4 +409,97 @@ export function useAdminMediaMutations(entityType: MediaEntityKind, entityId?: s
       onSuccess: invalidate,
     }),
   };
+}
+
+export function useAdminNearbyPlacesQuery(filters: AdminNearbyPlaceFilters) {
+  return useQuery({
+    queryKey: ['admin', 'nearby-places', filters],
+    queryFn: () => fetchAdminNearbyPlaces(filters),
+  });
+}
+
+export function useAdminNearbyPlaceDetailQuery(id?: string) {
+  return useQuery({
+    queryKey: ['admin', 'nearby-places', 'detail', id],
+    queryFn: () => fetchAdminNearbyPlaceById(id!),
+    enabled: Boolean(id),
+  });
+}
+
+export function useAdminNearbyPlaceMutations() {
+  const qc = useQueryClient();
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['admin', 'nearby-places'] });
+    void qc.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
+    void qc.invalidateQueries({ queryKey: ['map'] });
+  };
+
+  return {
+    create: useMutation({
+      mutationFn: (payload: NearbyPlaceUpsertPayload) => createAdminNearbyPlace(payload),
+      onSuccess: invalidate,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, payload }: { id: string; payload: Partial<NearbyPlaceUpsertPayload> }) =>
+        updateAdminNearbyPlace(id, payload),
+      onSuccess: invalidate,
+    }),
+    linkDestination: useMutation({
+      mutationFn: ({
+        id,
+        destinationId,
+        notes,
+      }: {
+        id: string;
+        destinationId: string;
+        notes?: string | null;
+      }) => linkDestinationToNearbyPlace(id, destinationId, notes),
+      onSuccess: invalidate,
+    }),
+    unlinkDestination: useMutation({
+      mutationFn: ({ id, destinationId }: { id: string; destinationId: string }) =>
+        unlinkDestinationFromNearbyPlace(id, destinationId),
+      onSuccess: invalidate,
+    }),
+    approve: useMutation({
+      mutationFn: ({ id, note }: { id: string; note?: string }) =>
+        approveAdminNearbyPlace(id, note),
+      onSuccess: invalidate,
+    }),
+    reject: useMutation({
+      mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+        rejectAdminNearbyPlace(id, reason),
+      onSuccess: invalidate,
+    }),
+    archive: useMutation({
+      mutationFn: (id: string) => archiveAdminNearbyPlace(id),
+      onSuccess: invalidate,
+    }),
+  };
+}
+
+export function useAdminNearbyPlaceReportsQuery(filters: AdminNearbyPlaceReportsFilters) {
+  return useQuery({
+    queryKey: ['admin', 'nearby-places', 'reports', filters],
+    queryFn: () => fetchAdminNearbyPlaceReports(filters),
+  });
+}
+
+export function useModerateNearbyPlaceReportMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      reportId,
+      moderationState,
+      decisionReason,
+    }: {
+      reportId: string;
+      moderationState: ReviewModerationState;
+      decisionReason?: string;
+    }) => moderateAdminNearbyPlaceReport(reportId, moderationState, decisionReason),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'nearby-places'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'audit-logs'] });
+    },
+  });
 }

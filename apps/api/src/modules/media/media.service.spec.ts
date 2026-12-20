@@ -314,6 +314,7 @@ describe('MediaService & Media Mapper Security Rules', () => {
         entityId: 'd1',
         destinationId: 'd1',
         campingSiteId: null,
+        nearbyPlaceId: null,
         provider: 'CLOUDINARY',
         publicId: 'sl-travel/destinations/sigiriya/gallery-1',
         secureUrl:

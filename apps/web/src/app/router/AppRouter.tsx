@@ -10,6 +10,8 @@ import { AdminCategoriesPage } from '@/features/admin/pages/AdminCategoriesPage'
 import { AdminDestinationFormPage } from '@/features/admin/pages/AdminDestinationFormPage';
 import { AdminDestinationsPage } from '@/features/admin/pages/AdminDestinationsPage';
 import { AdminLoginPage } from '@/features/admin/pages/AdminLoginPage';
+import { AdminNearbyPlaceFormPage } from '@/features/admin/pages/AdminNearbyPlaceFormPage';
+import { AdminNearbyPlacesPage } from '@/features/admin/pages/AdminNearbyPlacesPage';
 import { AdminOverviewPage } from '@/features/admin/pages/AdminOverviewPage';
 import { AdminResponsibleTourismPage } from '@/features/admin/pages/AdminResponsibleTourismPage';
 import { AdminReviewsPage } from '@/features/admin/pages/AdminReviewsPage';
@@ -27,6 +29,7 @@ import {
 import { DestinationDetailsPage } from '@/features/destination-details/DestinationDetailsPage';
 import { FeaturePlaceholderPage } from '@/features/home/FeaturePlaceholderPage';
 import { HomePage } from '@/features/home/HomePage';
+import { InteractiveMapPage } from '@/features/map/InteractiveMapPage';
 
 export function AppRouter() {
   return (
@@ -45,6 +48,9 @@ export function AppRouter() {
             <Route path="camping-sites" element={<AdminCampingSitesPage />} />
             <Route path="camping-sites/new" element={<AdminCampingFormPage />} />
             <Route path="camping-sites/:id/edit" element={<AdminCampingFormPage />} />
+            <Route path="nearby-places" element={<AdminNearbyPlacesPage />} />
+            <Route path="nearby-places/new" element={<AdminNearbyPlaceFormPage />} />
+            <Route path="nearby-places/:id/edit" element={<AdminNearbyPlaceFormPage />} />
             <Route path="categories" element={<AdminCategoriesPage />} />
             <Route path="responsible-tourism" element={<AdminResponsibleTourismPage />} />
             <Route path="submissions" element={<AdminSubmissionsPage />} />
@@ -80,15 +86,7 @@ export function AppRouter() {
               />
             }
           />
-          <Route
-            path="map"
-            element={
-              <FeaturePlaceholderPage
-                title="Interactive Sri Lanka Map"
-                description="Full-screen Mapbox map with destination, camping, essential service, and network coverage layers will be implemented here."
-              />
-            }
-          />
+          <Route path="map" element={<InteractiveMapPage />} />
           <Route
             path="transport"
             element={
