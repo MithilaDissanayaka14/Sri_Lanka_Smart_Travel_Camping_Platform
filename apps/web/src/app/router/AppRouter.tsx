@@ -1,4 +1,5 @@
 import { CampingExplorerPage } from '@/features/camping-explorer/CampingExplorerPage';
+import { CampingGearPage } from '@/features/camping-gear/CampingGearPage';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { MainLayout } from '@/app/layouts/MainLayout';
 import { AdminLayout } from '@/features/admin/components/AdminLayout';
@@ -110,6 +111,7 @@ export function AppRouter() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="account" element={<AccountPage />} />
+            <Route path="camping-gear" element={<CampingGearPage />} />
             <Route
               path="notifications"
               element={

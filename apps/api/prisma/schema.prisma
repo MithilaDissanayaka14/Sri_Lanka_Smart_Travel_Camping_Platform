@@ -93,6 +93,7 @@ model User {
   refreshTokens     RefreshToken[]
   uploadedMedia     MediaAsset[]
   auditLogs         AdminAuditLog[]
+  packingChecklists PackingChecklist[]
 
   @@map("users")
 }
@@ -411,4 +412,42 @@ model PlatformAnnouncement {
 
   @@index([isActive, createdAt])
   @@map("platform_announcements")
+}
+enum PackingCategory {
+  TENT_SHELTER
+  SLEEPING_GEAR
+  COOKING_FOOD
+  CLOTHING
+  SAFETY_FIRST_AID
+  PERSONAL_ITEMS
+  OTHER
+}
+
+model PackingChecklist {
+  id          String                 @id @default(uuid()) @db.Uuid
+  ownerUserId String                 @map("owner_user_id") @db.Uuid
+  name        String                 @db.VarChar(120)
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner       User                   @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  items       PackingChecklistItem[]
+
+  @@index([ownerUserId, updatedAt, id])
+  @@map("packing_checklists")
+}
+
+model PackingChecklistItem {
+  id          String           @id @default(uuid()) @db.Uuid
+  checklistId String           @map("checklist_id") @db.Uuid
+  name        String           @db.VarChar(120)
+  category    PackingCategory
+  quantity    Int?
+  notes       String?          @db.VarChar(500)
+  isPacked    Boolean          @default(false) @map("is_packed")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  checklist   PackingChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+
+  @@index([checklistId, createdAt, id])
+  @@map("packing_checklist_items")
 }

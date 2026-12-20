@@ -532,3 +532,62 @@ export interface AdminMediaAssetDto {
   createdAt: string;
   updatedAt: string;
 }
+export const PACKING_CATEGORIES = [
+  'TENT_SHELTER',
+  'SLEEPING_GEAR',
+  'COOKING_FOOD',
+  'CLOTHING',
+  'SAFETY_FIRST_AID',
+  'PERSONAL_ITEMS',
+  'OTHER',
+] as const;
+export type PackingCategory = (typeof PACKING_CATEGORIES)[number];
+export const PACKING_LIMITS = { name: 120, notes: 500, quantity: 999, starterItems: 34 } as const;
+
+export interface GearSuggestion {
+  key: string;
+  category: PackingCategory;
+  names: Record<SupportedLanguage, string>;
+}
+
+export interface GearSuggestionGroup {
+  category: PackingCategory;
+  items: GearSuggestion[];
+}
+
+export interface PackingItemInput {
+  name: string;
+  category: PackingCategory;
+  quantity?: number | null;
+  notes?: string | null;
+}
+
+export interface PackingItem extends Required<PackingItemInput> {
+  id: string;
+  isPacked: boolean;
+}
+
+export interface PackingChecklistSummary {
+  id: string;
+  name: string;
+  updatedAt: string;
+}
+
+export interface PackingChecklist extends PackingChecklistSummary {
+  items: PackingItem[];
+  summary: {
+    packedCount: number;
+    totalCount: number;
+    remainingCount: number;
+    progressPercent: number;
+  };
+}
+
+export interface PackingStarterInput {
+  starterKeys: string[];
+  language: SupportedLanguage;
+}
+export interface CreatePackingChecklistInput extends Partial<PackingStarterInput> {
+  name: string;
+}
+export type UpdatePackingItemInput = Partial<PackingItemInput & { isPacked: boolean }>;
